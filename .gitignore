@@ -47,4 +47,13 @@ Thumbs.db
 *.flv
 *.mov
 *.wmv
+target/
+.settings/
+.project
+.classpath
+.factorypath
+.apt_generated_tests/
+logs/
+/bin/
+.vscode/
 
