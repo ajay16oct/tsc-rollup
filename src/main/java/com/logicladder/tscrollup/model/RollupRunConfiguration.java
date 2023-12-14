@@ -5,6 +5,8 @@ import javax.persistence.Entity;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
+import javax.persistence.JoinColumn;
+import javax.persistence.OneToOne;
 import javax.persistence.Table;
 
 import lombok.AllArgsConstructor;
@@ -33,12 +35,14 @@ public class RollupRunConfiguration {
 
 	@Column(name = "layout_id")
 	private int layoutId;
-
-	@Column(name = "rollup_configuration_std_id")
-	private int rollupConfigStdId;
-
-	@Column(name = "parameter_std_id")
-	private Long parameterStdId;
+	
+	@OneToOne
+	@JoinColumn(name = "rollup_configuration_std_id", referencedColumnName = "id")
+	private RollupConfigurationStd rollupConfigStd;
+	
+	@OneToOne
+	@JoinColumn(name = "parameter_std_id", referencedColumnName = "id")
+	private ParameterStd parameterStd;
 
 	@Column(name = "source_or_load")
 	private String sourceOrLoad;

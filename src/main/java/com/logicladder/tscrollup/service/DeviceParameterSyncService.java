@@ -50,7 +50,7 @@ public class DeviceParameterSyncService {
 							
 							rollupEntityDeviceMapping.setRollupConfig(rollupRunConfiguration.getId());
 							rollupEntityDeviceMapping.setDeviceId(entityDeviceMapping.getDevice().getId());
-							rollupEntityDeviceMapping.setDeviceFirstDataAt(device.getFirstDataAt());
+							rollupEntityDeviceMapping.setFirstDataAt(device.getFirstDataAt());
 
 							rollupEntityDeviceMappingRepository.save(rollupEntityDeviceMapping);
 						}

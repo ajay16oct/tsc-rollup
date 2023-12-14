@@ -20,7 +20,7 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "rollup_entity_device_param_mapping")
+@Table(name = "rollup_entity_device_mapping")
 
 public class RollupEntityDeviceMapping {
 
@@ -28,14 +28,14 @@ public class RollupEntityDeviceMapping {
 	@GeneratedValue(strategy = GenerationType.AUTO)
 	private int id;
 
-	@JoinColumn(name = "rollupRunConfigID")
+	@JoinColumn(name = "rollup_run_configuration_id")
 	private int rollupConfig;
 
 	@JoinColumn(name = "deviceId")
 	private Long deviceId;
 	
-	@Column(name = "device_first_data_at")
-	private LocalDateTime deviceFirstDataAt;
+	@Column(name = "first_data_at")
+	private LocalDateTime firstDataAt;
 
 	@Column(name = "last_Rollup_Run_At")
 	private LocalDateTime lastRunAt;
