@@ -5,6 +5,8 @@ import javax.persistence.Entity;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
+import javax.persistence.JoinColumn;
+import javax.persistence.OneToOne;
 import javax.persistence.Table;
 
 import lombok.AllArgsConstructor;
@@ -25,8 +27,9 @@ public class RollupConfigurationStd {
 	@GeneratedValue(strategy = GenerationType.AUTO)
 	private int id;
 
-	@Column(name = "parmeter_std_id")
-	private Long paramStdId;
+	@OneToOne
+	@JoinColumn(name = "parmeter_std_id", referencedColumnName = "id")
+	private ParameterStd paramStd;
 
 	@Column(name = "priority")
 	private int priority;

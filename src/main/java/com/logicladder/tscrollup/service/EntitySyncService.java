@@ -111,8 +111,8 @@ public class EntitySyncService {
 		rollupRunConfiguration.setOrgId(entity.getOrgId());
 		rollupRunConfiguration.setEntityId(entity.getId());
 		rollupRunConfiguration.setLayoutId(entity.getLayoutId());
-		rollupRunConfiguration.setRollupConfigStdId(rollupConfigStd.getId());
-		rollupRunConfiguration.setParameterStdId(rollupConfigStd.getParamStdId());
+		rollupRunConfiguration.setRollupConfigStd(rollupConfigStd);
+		rollupRunConfiguration.setParameterStd(rollupConfigStd.getParamStd());
 		rollupRunConfiguration.setRollupIntervalKey(rollupConfigStd.getIntervalKey());
 		rollupRunConfiguration.setOrder(getEntityOrder(entity.getId(), 1));
 		rollupRunConfiguration.setRollupSrc(rollupSource);
@@ -156,8 +156,8 @@ public class EntitySyncService {
 		Optional<RollupRunConfiguration> existingRecord = rollupRunConfigurationRepository
 				.findByOrgIdAndEntityIdAndLayoutIdAndRollupConfigStdIdAndParameterStdIdAndSourceOrLoadAndOrderAndRollupIntervalKeyAndRollupSrc(
 						rollupRunConfiguration.getOrgId(), rollupRunConfiguration.getEntityId(),
-						rollupRunConfiguration.getLayoutId(), rollupRunConfiguration.getRollupConfigStdId(),
-						rollupRunConfiguration.getParameterStdId(), rollupRunConfiguration.getSourceOrLoad(),
+						rollupRunConfiguration.getLayoutId(), rollupRunConfiguration.getRollupConfigStd(),
+						rollupRunConfiguration.getParameterStd(), rollupRunConfiguration.getSourceOrLoad(),
 						rollupRunConfiguration.getOrder(), rollupRunConfiguration.getRollupIntervalKey(),
 						rollupRunConfiguration.getRollupSrc());
 
