@@ -5,8 +5,6 @@ import javax.persistence.Entity;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
-import javax.persistence.JoinColumn;
-import javax.persistence.OneToMany;
 import javax.persistence.Table;
 
 import lombok.AllArgsConstructor;
@@ -32,9 +30,8 @@ public class EntityDeviceMappingProperties {
 	@Column(name = "org_id")
 	private Long orgID;
 
-	@OneToMany
-	@JoinColumn(name = "mapping_id", referencedColumnName = "id")
-	private EntityDeviceMapping entityDeviceMapping;
+	@Column(name = "mapping_id")
+	private Long entityDeviceMapping;
 
 	private String key;
 

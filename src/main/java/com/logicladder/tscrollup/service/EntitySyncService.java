@@ -1,24 +1,32 @@
 package com.logicladder.tscrollup.service;
 
+import java.util.HashSet;
 import java.util.List;
-import java.util.Optional;
+import java.util.Set;
 
 import javax.transaction.Transactional;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import com.logicladder.tscrollup.model.DeviceParameterInfo;
 import com.logicladder.tscrollup.model.Entity;
 import com.logicladder.tscrollup.model.EntityDeviceMapping;
 import com.logicladder.tscrollup.model.EntityDeviceMappingProperties;
+import com.logicladder.tscrollup.model.Layout;
 import com.logicladder.tscrollup.model.RollupConfigurationStd;
 import com.logicladder.tscrollup.model.RollupRunConfiguration;
 import com.logicladder.tscrollup.repository.EntityDeviceMappingRepository;
 import com.logicladder.tscrollup.repository.EntityRepository;
+import com.logicladder.tscrollup.repository.LayoutRepository;
 import com.logicladder.tscrollup.repository.RollupConfigurationStdRepository;
 import com.logicladder.tscrollup.repository.RollupRunConfigurationRepository;
 import com.logicladder.tscrollup.util.Constants;
 
 public class EntitySyncService {
+
+	Logger logger = LoggerFactory.getLogger(EntitySyncService.class);
 
 	@Autowired
 	private EntityRepository entityRepository;
@@ -32,75 +40,86 @@ public class EntitySyncService {
 	@Autowired
 	private EntityDeviceMappingRepository entityDeviceMappingRepository;
 
+	@Autowired
+	private LayoutRepository layoutRepo;
+
 	@Transactional
 	public void syncEntitiesRollupRunConfiguration() {
 		List<RollupConfigurationStd> rollupConfigsStd = rollupConfigStdRepo.findAllByStatus(Constants.ACTIVE_STATUS);
-		List<Entity> entities = entityRepository.findAllByStatusAndIsRollupCalculation(Constants.ACTIVE_STATUS, true);
+		List<Layout> layouts = layoutRepo.findAllByStatus(Constants.ACTIVE_STATUS);
 
-		for (Entity entity : entities) {
-			boolean entityAlreadyExists = rollupRunConfigurationRepository
-					.existsByOrgIdAndEntityIdAndLayoutId(entity.getOrgId(), entity.getId(), entity.getLayoutId());
+		for (Layout layout : layouts) {
+			List<Entity> entities = entityRepository
+					.findAllByStatusAndIsRollupCalculationAndLayoutId(Constants.ACTIVE_STATUS, true, layout.getId());
 
-			if (entityAlreadyExists) {
-				continue;
-				// TODO: Check if any changes made
-			}
-
-			boolean notLeafNode = entityRepository.existsByParentId(entity.getId());
-			boolean isDeviceAttached = entityDeviceMappingRepository
-					.existsByEntityIdAndPropertiesIsNotEmpty(entity.getId());
-
-			if (isDeviceAttached && !notLeafNode) {
-				for (RollupConfigurationStd rollupConfigStd : rollupConfigsStd) {
-					// TODO: Check if Parameter Exists in Entity
-
-					String sourceOrLoad = getSourceOrLoad(entity.getId(), false);
-					RollupRunConfiguration rollupRunConfiguration = createRollupRunConfiguration(entity,
-							rollupConfigStd, sourceOrLoad, Constants.ROLLUP_SRC_DEVICE);
-
-					if (checkRollupRunConfigurationAvailable(rollupRunConfiguration)) {
-						rollupRunConfigurationRepository.save(rollupRunConfiguration);
-					} else {
-						continue;
-					}
-				}
-			}
-
-			if (isDeviceAttached && notLeafNode) {
-				boolean fromRollup = isFromRollup(entity.getId());
-				String sourceOrLoad = getSourceOrLoad(entity.getId(), fromRollup);
-
-				for (RollupConfigurationStd rollupConfigStd : rollupConfigsStd) {
-					RollupRunConfiguration rollupRunConfiguration = createRollupRunConfiguration(entity,
-							rollupConfigStd, sourceOrLoad, Constants.ROLLUP_SRC_CHILDROLLUP);
-
-					if (checkRollupRunConfigurationAvailable(rollupRunConfiguration)) {
-						rollupRunConfigurationRepository.save(rollupRunConfiguration);
-					} else {
-						continue;
-					}
-				}
-			}
-
-			if (!isDeviceAttached && notLeafNode) {
-				String sourceOrLoad = getSourceOrLoad(entity.getId(), true);
-
-				for (RollupConfigurationStd rollupConfigStd : rollupConfigsStd) {
-					RollupRunConfiguration rollupRunConfiguration = createRollupRunConfiguration(entity,
-							rollupConfigStd, sourceOrLoad, Constants.ROLLUP_SRC_CHILDROLLUP);
-
-					if (checkRollupRunConfigurationAvailable(rollupRunConfiguration)) {
-						rollupRunConfigurationRepository.save(rollupRunConfiguration);
-					} else {
-						continue;
-					}
-				}
-			}
-
-			if (!isDeviceAttached && !notLeafNode) {
-				continue;
+			for (Entity entity : entities) {
+				processEntity(entity, rollupConfigsStd);
 			}
 		}
+	}
+
+	private void processEntity(Entity entity, List<RollupConfigurationStd> rollupConfigsStd) {
+		// Process child entities recursively
+		List<Entity> childEntities = entityRepository.findByParentIdAndStatus(entity.getId(), Constants.ACTIVE_STATUS);
+		for (Entity childEntity : childEntities) {
+			processEntity(childEntity, rollupConfigsStd);
+		}
+
+		boolean isDeviceAttached = entityDeviceMappingRepository
+				.existsByEntityIdAndPropertiesIsNotEmpty(entity.getId());
+		boolean notLeafNode = entityRepository.existsByParentId(entity.getId());
+
+		if (!isDeviceAttached && !notLeafNode) {
+			logger.debug("Skipping Rollup Generation for EntityId " + entity.getId()
+					+ " as it is a leaf node with no device mapping property");
+			return;
+		}
+
+		for (RollupConfigurationStd rollupConfigStd : rollupConfigsStd) {
+			boolean isFromChildRollup = false;
+			if (notLeafNode) {
+				isFromChildRollup = isFromChildRollup(entity.getId(), rollupConfigStd);
+			}
+
+			Set<String> sourceOrLoad = getSourceOrLoad(entity.getId(), isFromChildRollup);
+
+			if (!rollupParameterExistsInEntity(entity, rollupConfigStd)) {
+				continue;
+			}
+
+			String rollupSrc = null;
+			if (!rollupConfigStd.getIntervalKey().equalsIgnoreCase(Constants.HOUR_INTERVAL)) {
+				rollupSrc = Constants.ROLLUP_SRC_ROLLUP;
+			} else {
+				rollupSrc = isFromChildRollup ? Constants.ROLLUP_SRC_CHILDROLLUP : Constants.ROLLUP_SRC_DEVICE;
+			}
+			for (String sourceOrLoadValue : sourceOrLoad) {
+				RollupRunConfiguration rollupRunConfiguration = createRollupRunConfiguration(entity, rollupConfigStd,
+						sourceOrLoadValue, rollupSrc);
+
+				if (checkRollupRunConfigurationExists(rollupRunConfiguration)) {
+					rollupRunConfigurationRepository.save(rollupRunConfiguration);
+				}
+
+			}
+
+		}
+	}
+
+	private boolean rollupParameterExistsInEntity(Entity entity, RollupConfigurationStd rollupConfigStd) {
+		List<EntityDeviceMapping> attachedDevices = entityDeviceMappingRepository
+				.findByEntityIdAndPropertiesIsNotEmpty(entity.getId());
+
+		for (EntityDeviceMapping attachedDevice : attachedDevices) {
+			List<DeviceParameterInfo> deviceParams = attachedDevice.getDevice().getDeviceParameterList();
+
+			if (deviceParams.stream().anyMatch(deviceParam -> deviceParam.getParameterStd().getId()
+					.equals(rollupConfigStd.getParamStd().getId()))) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	private RollupRunConfiguration createRollupRunConfiguration(Entity entity, RollupConfigurationStd rollupConfigStd,
@@ -117,23 +136,25 @@ public class EntitySyncService {
 		rollupRunConfiguration.setOrder(getEntityOrder(entity.getId(), 1));
 		rollupRunConfiguration.setRollupSrc(rollupSource);
 		rollupRunConfiguration.setSourceOrLoad(sourceOrLoad);
+		if (rollupConfigStd.getIntervalKey().equalsIgnoreCase(Constants.SHIFT)) {
+			rollupRunConfiguration.setShiftData(rollupRunConfiguration.getShiftData());
+		}
 
 		return rollupRunConfiguration;
 	}
 
-	private String getSourceOrLoad(Long entityId, boolean isRollup) {
-
-		String sourceOrLoad = null;
+	private Set<String> getSourceOrLoad(Long entityId, boolean isRollup) {
+		Set<String> sourceOrLoadSet = new HashSet<>();
 
 		if (isRollup) {
-			List<Entity> childEntities = entityRepository.findByParentId(entityId);
+			List<Entity> childEntities = entityRepository.findByParentIdAndStatus(entityId, Constants.ACTIVE_STATUS);
 			for (Entity childEntity : childEntities) {
 				RollupRunConfiguration childRollupConfiguration = rollupRunConfigurationRepository
 						.findByEntityIdAndStatus(childEntity.getId(), Constants.ACTIVE_STATUS);
-				sourceOrLoad = childRollupConfiguration.getSourceOrLoad();
+				sourceOrLoadSet.add(childRollupConfiguration.getSourceOrLoad());
 			}
-
 		}
+
 		if (!isRollup) {
 			List<EntityDeviceMapping> entityRollupDeviceMappings = entityDeviceMappingRepository
 					.findByEntityIdAndPropertiesIsNotEmpty(entityId);
@@ -141,51 +162,51 @@ public class EntitySyncService {
 				List<EntityDeviceMappingProperties> deviceMappedProperties = entityRollupDeviceMapping.getProperties();
 				for (EntityDeviceMappingProperties deviceMappedProperty : deviceMappedProperties) {
 					if (deviceMappedProperty.getKey().equalsIgnoreCase(Constants.SOURCE_OR_LOAD)) {
-						sourceOrLoad = deviceMappedProperty.getValue();
+						sourceOrLoadSet.add(deviceMappedProperty.getValue());
 					}
-
 				}
 			}
-
 		}
 
-		return sourceOrLoad;
+		return sourceOrLoadSet;
 	}
 
-	private boolean checkRollupRunConfigurationAvailable(RollupRunConfiguration rollupRunConfiguration) {
-		Optional<RollupRunConfiguration> existingRecord = rollupRunConfigurationRepository
+	private boolean checkRollupRunConfigurationExists(RollupRunConfiguration rollupRunConfiguration) {
+		return rollupRunConfigurationRepository
 				.findByOrgIdAndEntityIdAndLayoutIdAndRollupConfigStdIdAndParameterStdIdAndSourceOrLoadAndOrderAndRollupIntervalKeyAndRollupSrc(
 						rollupRunConfiguration.getOrgId(), rollupRunConfiguration.getEntityId(),
 						rollupRunConfiguration.getLayoutId(), rollupRunConfiguration.getRollupConfigStd(),
 						rollupRunConfiguration.getParameterStd(), rollupRunConfiguration.getSourceOrLoad(),
 						rollupRunConfiguration.getOrder(), rollupRunConfiguration.getRollupIntervalKey(),
-						rollupRunConfiguration.getRollupSrc());
-
-		if (existingRecord.isEmpty()) {
-			return true;
-		}
-		return false;
+						rollupRunConfiguration.getRollupSrc())
+				.isEmpty();
 	}
 
-	private boolean isFromRollup(Long entityId) {
-		List<Entity> entities = entityRepository.findByParentId(entityId);
+	private boolean isFromChildRollup(Long entityId, RollupConfigurationStd rollupConfigStd) {
+		List<Entity> childEntities = entityRepository.findByParentIdAndStatus(entityId, Constants.ACTIVE_STATUS);
+		boolean isFromChildRollup = false;
+		for (Entity childEntity : childEntities) {
+			if (!childEntity.isRollupCalculation()) {
+				return false;
+			}
 
-		for (Entity entity : entities) {
-			if (entity.isRollupCalculation()) {
-				RollupRunConfiguration childEntity = rollupRunConfigurationRepository
-						.findByEntityIdAndStatus(entity.getId(), Constants.ACTIVE_STATUS);
-				if (childEntity == null) {
-					continue;
-				}
-				if (childEntity.getRollupSrc().equalsIgnoreCase(Constants.ROLLUP_SRC_DEVICE)) {
-					return false;
-				} else if (childEntity.getRollupSrc().equalsIgnoreCase(Constants.ROLLUP_SRC_ROLLUP)
-						|| childEntity.getRollupSrc().equalsIgnoreCase(Constants.ROLLUP_SRC_CHILDROLLUP)) {
-					continue;
+			if (!rollupParameterExistsInEntity(childEntity, rollupConfigStd)) {
+				continue;
+			}
+
+			List<RollupRunConfiguration> childEntityRollupConfigs = rollupRunConfigurationRepository
+					.findByEntityIdAndStatusAndParameterStdId(childEntity.getId(), Constants.ACTIVE_STATUS,
+							rollupConfigStd.getParamStd().getId());
+
+			for (RollupRunConfiguration childEntityRollupConfig : childEntityRollupConfigs) {
+				if (childEntityRollupConfig.getRollupSrc().equalsIgnoreCase(Constants.ROLLUP_SRC_DEVICE)
+						|| childEntityRollupConfig.getRollupSrc().equalsIgnoreCase(Constants.ROLLUP_SRC_CHILDROLLUP)) {
+					isFromChildRollup = true;
 				}
 			}
+
 		}
-		return true;
+		return isFromChildRollup;
 	}
 
 	private int getEntityOrder(Long entityId, int currentLevel) {

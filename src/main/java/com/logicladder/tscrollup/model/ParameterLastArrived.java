@@ -1,6 +1,5 @@
 package com.logicladder.tscrollup.model;
 
-import java.sql.Timestamp;
 import java.time.LocalDateTime;
 
 import javax.persistence.Column;
@@ -22,7 +21,7 @@ import lombok.Setter;
 @Entity
 @Table(name = "parameter_last_arrived")
 public class ParameterLastArrived {
-	
+
 	@Id
 	@GeneratedValue(strategy = GenerationType.AUTO)
 	private Long id;
@@ -30,14 +29,15 @@ public class ParameterLastArrived {
 	@Column(name = "device_id")
 	private Long deviceId;
 
-	private String paramMetric;
+	@Column(name = "device_param_info_id")
+	private Long deviceParamInfoId;
 
 	@Column(name = "last_arrived_at")
-	private Timestamp lastArrivedAt;
+	private LocalDateTime lastArrivedAt;
 
 	@Column(name = "status")
 	private String status;
-	
+
 	@Column(name = "first_Data_At")
 	private LocalDateTime firstDataAt;
 

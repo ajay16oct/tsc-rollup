@@ -8,10 +8,12 @@ import org.springframework.stereotype.Service;
 import com.logicladder.tscrollup.model.Device;
 import com.logicladder.tscrollup.model.DeviceParameterInfo;
 import com.logicladder.tscrollup.model.EntityDeviceMapping;
+import com.logicladder.tscrollup.model.ParameterLastArrived;
 import com.logicladder.tscrollup.model.RollupEntityDeviceMapping;
 import com.logicladder.tscrollup.model.RollupRunConfiguration;
 import com.logicladder.tscrollup.repository.EntityDeviceMappingRepository;
-import com.logicladder.tscrollup.repository.RollupEntityDeviceParamMappingRepository;
+import com.logicladder.tscrollup.repository.ParameterLastArrivedRepository;
+import com.logicladder.tscrollup.repository.RollupEntityDeviceMappingRepository;
 import com.logicladder.tscrollup.repository.RollupRunConfigurationRepository;
 import com.logicladder.tscrollup.util.Constants;
 
@@ -25,7 +27,10 @@ public class DeviceParameterSyncService {
 	private EntityDeviceMappingRepository entityDeviceMappingRepository;
 
 	@Autowired
-	private RollupEntityDeviceParamMappingRepository rollupEntityDeviceMappingRepository;
+	private RollupEntityDeviceMappingRepository rollupEntityDeviceMappingRepository;
+
+	@Autowired
+	ParameterLastArrivedRepository parameterLastArrivedRepo;
 
 	public void insertDeviceForEntities() {
 
@@ -42,15 +47,18 @@ public class DeviceParameterSyncService {
 					List<DeviceParameterInfo> parameters = device.getDeviceParameterList();
 					for (DeviceParameterInfo parameter : parameters) {
 						if (parameter.getParameterStd().isCounter()) {
-							exists = rollupEntityDeviceMappingRepository.existsByDeviceIdAndParameterStdId(
+							exists = rollupEntityDeviceMappingRepository.existsByDeviceIdAndParameterStd_Id(
 									entityDeviceMapping.getDevice().getId(), parameter.getParameterStd().getId());
 						}
 						if (!exists) {
 							RollupEntityDeviceMapping rollupEntityDeviceMapping = new RollupEntityDeviceMapping();
-							
+
+							ParameterLastArrived paramLastArrived = parameterLastArrivedRepo
+									.findByDeviceParamInfoId(parameter.getId());
+
 							rollupEntityDeviceMapping.setRollupConfig(rollupRunConfiguration.getId());
 							rollupEntityDeviceMapping.setDeviceId(entityDeviceMapping.getDevice().getId());
-							rollupEntityDeviceMapping.setFirstDataAt(device.getFirstDataAt());
+							rollupEntityDeviceMapping.setDeviceParamLastDataAt(paramLastArrived.getLastArrivedAt());
 
 							rollupEntityDeviceMappingRepository.save(rollupEntityDeviceMapping);
 						}

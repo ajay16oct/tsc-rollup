@@ -30,22 +30,13 @@ public class RollupEntityDeviceMapping {
 
 	@JoinColumn(name = "rollup_run_configuration_id")
 	private int rollupConfig;
-
-	@JoinColumn(name = "deviceId")
+	
+	@Column(name = "device_id")
 	private Long deviceId;
 	
-	@Column(name = "first_data_at")
-	private LocalDateTime firstDataAt;
+	@Column(name = "device_Last_Data_At")
+	private LocalDateTime deviceParamLastDataAt;
 
-	@Column(name = "last_Rollup_Run_At")
-	private LocalDateTime lastRunAt;
-	
-	@Column(name = "last_Generated_Upto")
-	private LocalDateTime lastGeneratedUpto;
-	
-	@Column(name = "last_Generated_From")
-	private LocalDateTime lastGeneratedFrom;
-	
 	@Column(name = "status")
 	private String status;
 }

@@ -1,7 +1,6 @@
 package com.logicladder.tscrollup.repository;
 
 import java.util.List;
-import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -11,14 +10,25 @@ import com.logicladder.tscrollup.model.RollupRunConfiguration;
 
 public interface RollupRunConfigurationRepository extends JpaRepository<RollupRunConfiguration, Long> {
 
-	boolean existsByOrgIdAndEntityIdAndLayoutId(int orgId, Long id, int layoutId);
+	boolean existsByOrgIdAndEntityIdAndLayoutId(int orgId, Long id, Long layoutId);
 
 	List<RollupRunConfiguration> findAllByStatus(String activeStatus);
 
 	RollupRunConfiguration findByEntityIdAndStatus(Long entityId, String activeStatus);
 
-	Optional<RollupRunConfiguration> findByOrgIdAndEntityIdAndLayoutIdAndRollupConfigStdIdAndParameterStdIdAndSourceOrLoadAndOrderAndRollupIntervalKeyAndRollupSrc(
+	List<RollupRunConfiguration> findByOrgIdAndEntityIdAndLayoutIdAndRollupConfigStdIdAndParameterStdIdAndSourceOrLoadAndOrderAndRollupIntervalKeyAndRollupSrc(
 			int orgId, Long entityId, int layoutId, RollupConfigurationStd rollupConfigStd, ParameterStd parameterStd,
 			String sourceOrLoad, int order, String rollupIntervalKey, String rollupSrc);
+
+	List<RollupRunConfiguration> findByEntityIdAndStatusAndParameterStdId(Long id, String activeStatus,
+			Long paramStdId);
+
+	List<RollupRunConfiguration> findByStatusOrderByOrderDesc(String activeStatus);
+
+	RollupRunConfiguration findByEntityIdAndParameterStd_IdAndSourceOrLoadAndRollupConfigStd_Priority(Long entityId,
+			ParameterStd parameterStd, String sourceOrLoad, int i);
+
+	List<RollupRunConfiguration> findByLayoutIdAndParameterStd_IdAndAndSourceOrLoadAndOrder(int layoutId,
+			Long parameterStdId, String sourceOrLoad, int order);
 
 }

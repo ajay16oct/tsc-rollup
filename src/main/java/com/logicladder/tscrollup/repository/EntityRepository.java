@@ -15,6 +15,9 @@ public interface EntityRepository extends JpaRepository<Entity, Long> {
 
 	boolean existsByParentId(Long id);
 
-	List<Entity> findByParentId(Long id);
+	List<Entity> findAllByStatusAndIsRollupCalculationAndLayoutId(String activeStatus, boolean rollupStatus,
+			Long layotuId);
+
+	List<Entity> findByParentIdAndStatus(Long entityId, String activeStatus);
 
 }

@@ -35,11 +35,11 @@ public class RollupRunConfiguration {
 
 	@Column(name = "layout_id")
 	private int layoutId;
-	
+
 	@OneToOne
 	@JoinColumn(name = "rollup_configuration_std_id", referencedColumnName = "id")
 	private RollupConfigurationStd rollupConfigStd;
-	
+
 	@OneToOne
 	@JoinColumn(name = "parameter_std_id", referencedColumnName = "id")
 	private ParameterStd parameterStd;
@@ -55,6 +55,10 @@ public class RollupRunConfiguration {
 
 	@Column(name = "order")
 	private int order;
+
+	@OneToOne
+	@JoinColumn(name = "shift_data_id", referencedColumnName = "id")
+	private ShiftData shiftData;
 
 	@Column(name = "status")
 	private String status;
