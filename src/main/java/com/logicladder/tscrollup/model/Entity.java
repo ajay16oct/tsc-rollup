@@ -15,6 +15,7 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@javax.persistence.Entity
 
 @Table(name = "entity")
 public class Entity {

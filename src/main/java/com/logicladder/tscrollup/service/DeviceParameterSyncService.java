@@ -47,8 +47,8 @@ public class DeviceParameterSyncService {
 					List<DeviceParameterInfo> parameters = device.getDeviceParameterList();
 					for (DeviceParameterInfo parameter : parameters) {
 						if (parameter.getParameterStd().isCounter()) {
-							exists = rollupEntityDeviceMappingRepository.existsByDeviceIdAndParameterStd_Id(
-									entityDeviceMapping.getDevice().getId(), parameter.getParameterStd().getId());
+							exists = rollupEntityDeviceMappingRepository.existsByDeviceIdAndRollupConfigId(
+									entityDeviceMapping.getDevice().getId(), rollupRunConfiguration.getId());
 						}
 						if (!exists) {
 							RollupEntityDeviceMapping rollupEntityDeviceMapping = new RollupEntityDeviceMapping();
@@ -56,7 +56,7 @@ public class DeviceParameterSyncService {
 							ParameterLastArrived paramLastArrived = parameterLastArrivedRepo
 									.findByDeviceParamInfoId(parameter.getId());
 
-							rollupEntityDeviceMapping.setRollupConfig(rollupRunConfiguration.getId());
+							rollupEntityDeviceMapping.setRollupConfigId(rollupRunConfiguration.getId());
 							rollupEntityDeviceMapping.setDeviceId(entityDeviceMapping.getDevice().getId());
 							rollupEntityDeviceMapping.setDeviceParamLastDataAt(paramLastArrived.getLastArrivedAt());
 

@@ -7,7 +7,6 @@ import javax.persistence.Entity;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
-import javax.persistence.JoinColumn;
 import javax.persistence.Table;
 
 import lombok.AllArgsConstructor;
@@ -28,8 +27,8 @@ public class RollupEntityDeviceMapping {
 	@GeneratedValue(strategy = GenerationType.AUTO)
 	private int id;
 
-	@JoinColumn(name = "rollup_run_configuration_id")
-	private int rollupConfig;
+	@Column(name = "rollup_run_configuration_id")
+	private int rollupConfigId;
 	
 	@Column(name = "device_id")
 	private Long deviceId;

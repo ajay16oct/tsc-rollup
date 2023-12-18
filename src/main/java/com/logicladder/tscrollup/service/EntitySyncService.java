@@ -9,6 +9,7 @@ import javax.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
 
 import com.logicladder.tscrollup.model.DeviceParameterInfo;
 import com.logicladder.tscrollup.model.Entity;
@@ -24,6 +25,7 @@ import com.logicladder.tscrollup.repository.RollupConfigurationStdRepository;
 import com.logicladder.tscrollup.repository.RollupRunConfigurationRepository;
 import com.logicladder.tscrollup.util.Constants;
 
+@Service
 public class EntitySyncService {
 
 	Logger logger = LoggerFactory.getLogger(EntitySyncService.class);
@@ -135,7 +137,7 @@ public class EntitySyncService {
 		rollupRunConfiguration.setRollupIntervalKey(rollupConfigStd.getIntervalKey());
 		rollupRunConfiguration.setOrder(getEntityOrder(entity.getId(), 1));
 		rollupRunConfiguration.setRollupSrc(rollupSource);
-		rollupRunConfiguration.setSourceOrLoad(sourceOrLoad);
+		rollupRunConfiguration.setSourceLoad(sourceOrLoad);
 		if (rollupConfigStd.getIntervalKey().equalsIgnoreCase(Constants.SHIFT)) {
 			rollupRunConfiguration.setShiftData(rollupRunConfiguration.getShiftData());
 		}
@@ -151,7 +153,7 @@ public class EntitySyncService {
 			for (Entity childEntity : childEntities) {
 				RollupRunConfiguration childRollupConfiguration = rollupRunConfigurationRepository
 						.findByEntityIdAndStatus(childEntity.getId(), Constants.ACTIVE_STATUS);
-				sourceOrLoadSet.add(childRollupConfiguration.getSourceOrLoad());
+				sourceOrLoadSet.add(childRollupConfiguration.getSourceLoad());
 			}
 		}
 
@@ -173,10 +175,10 @@ public class EntitySyncService {
 
 	private boolean checkRollupRunConfigurationExists(RollupRunConfiguration rollupRunConfiguration) {
 		return rollupRunConfigurationRepository
-				.findByOrgIdAndEntityIdAndLayoutIdAndRollupConfigStdIdAndParameterStdIdAndSourceOrLoadAndOrderAndRollupIntervalKeyAndRollupSrc(
+				.findByOrgIdAndEntityIdAndLayoutIdAndRollupConfigStdIdAndParameterStdIdAndSourceLoadAndOrderAndRollupIntervalKeyAndRollupSrc(
 						rollupRunConfiguration.getOrgId(), rollupRunConfiguration.getEntityId(),
 						rollupRunConfiguration.getLayoutId(), rollupRunConfiguration.getRollupConfigStd(),
-						rollupRunConfiguration.getParameterStd(), rollupRunConfiguration.getSourceOrLoad(),
+						rollupRunConfiguration.getParameterStd(), rollupRunConfiguration.getSourceLoad(),
 						rollupRunConfiguration.getOrder(), rollupRunConfiguration.getRollupIntervalKey(),
 						rollupRunConfiguration.getRollupSrc())
 				.isEmpty();

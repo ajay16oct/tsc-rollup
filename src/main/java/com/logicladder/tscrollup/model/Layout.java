@@ -15,7 +15,10 @@ import lombok.Setter;
 @Getter
 @Setter
 @Table(name = "layout")
-//@Entity
+@javax.persistence.Entity
+
+
+
 public class Layout {
 	@Id
 	@GeneratedValue(strategy = GenerationType.AUTO)

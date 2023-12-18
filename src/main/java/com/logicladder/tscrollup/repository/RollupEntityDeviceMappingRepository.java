@@ -8,8 +8,9 @@ import com.logicladder.tscrollup.model.RollupEntityDeviceMapping;
 
 public interface RollupEntityDeviceMappingRepository extends JpaRepository<RollupEntityDeviceMapping, Long> {
 
-	List<RollupEntityDeviceMapping> findByRollupConfig();
+	List<RollupEntityDeviceMapping> findByRollupConfigId(int rollupRunConfigid);
 
-	boolean existsByDeviceIdAndParameterStd_Id(Long id, Long id2);
+
+	boolean existsByDeviceIdAndRollupConfigId(Long deviceId, int rollupRunConfigId);
 
 }

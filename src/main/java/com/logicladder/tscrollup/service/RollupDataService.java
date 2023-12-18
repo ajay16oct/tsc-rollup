@@ -39,9 +39,6 @@ public class RollupDataService {
 
 	private final WebClient webClient;
 
-	@Value("${com.ll.dataServiceURL}")
-	private String dataServiceURL;
-
 	@Value("${com.ll.dataURI}")
 	private String dataURI;
 
@@ -109,7 +106,8 @@ public class RollupDataService {
 //			TODO Check If Delayed Device Data has arrived
 
 			if (runHistory == null) {
-				List<RollupEntityDeviceMapping> rollupConfigDeviceMap = rollupEntityDeviceMapRepo.findByRollupConfig();
+				List<RollupEntityDeviceMapping> rollupConfigDeviceMap = rollupEntityDeviceMapRepo
+						.findByRollupConfigId(rollupRunConfig.getId());
 
 				for (RollupEntityDeviceMapping rollupConfigDevice : rollupConfigDeviceMap) {
 					ParameterLastArrived paramLastArrived = parameterLastArrivedRepo.findByDeviceIdAndDeviceParamInfoId(
@@ -134,9 +132,9 @@ public class RollupDataService {
 //				check for Higher priority Configstd generated time
 				if (rollupRunConfig.getRollupConfigStd().getPriority() != 1) {
 					RollupRunConfiguration higherPriorityConfig = rollupRunConfigRepo
-							.findByEntityIdAndParameterStd_IdAndSourceOrLoadAndRollupConfigStd_Priority(
+							.findByEntityIdAndParameterStd_IdAndSourceLoadAndRollupConfigStd_Priority(
 									rollupRunConfig.getEntityId(), rollupRunConfig.getParameterStd(),
-									rollupRunConfig.getSourceOrLoad(),
+									rollupRunConfig.getSourceLoad(),
 									rollupRunConfig.getRollupConfigStd().getPriority() - 1);
 
 					RollupRunHistory higherPriorityRH = rollupRunHistoryRepo
@@ -154,8 +152,8 @@ public class RollupDataService {
 //			TODO Check if Child rollup recalculated
 			if (runHistory == null) {
 				List<RollupRunConfiguration> ChildEntityConfigs = rollupRunConfigRepo
-						.findByLayoutIdAndParameterStd_IdAndAndSourceOrLoadAndOrder(rollupRunConfig.getLayoutId(),
-								rollupRunConfig.getParameterStd().getId(), rollupRunConfig.getSourceOrLoad(),
+						.findByLayoutIdAndParameterStd_IdAndAndSourceLoadAndOrder(rollupRunConfig.getLayoutId(),
+								rollupRunConfig.getParameterStd().getId(), rollupRunConfig.getSourceLoad(),
 								rollupRunConfig.getOrder() + 1);
 				for (RollupRunConfiguration ChildEntityConfig : ChildEntityConfigs) {
 					RollupRunHistory childRH = rollupRunHistoryRepo
@@ -177,7 +175,8 @@ public class RollupDataService {
 
 		if (rollupRunConfig.getRollupSrc().equalsIgnoreCase(Constants.ROLLUP_SRC_DEVICE)) {
 
-			List<RollupEntityDeviceMapping> rollupConfigDeviceMap = rollupEntityDeviceMapRepo.findByRollupConfig();
+			List<RollupEntityDeviceMapping> rollupConfigDeviceMap = rollupEntityDeviceMapRepo
+					.findByRollupConfigId(rollupRunConfig.getId());
 
 			for (RollupEntityDeviceMapping rollupConfigDevice : rollupConfigDeviceMap) {
 				ParameterLastArrived paramLastArrived = parameterLastArrivedRepo.findByDeviceIdAndDeviceParamInfoId(
@@ -208,9 +207,9 @@ public class RollupDataService {
 //				checking for Higher priority Configstd generated time
 			if (rollupRunConfig.getRollupConfigStd().getPriority() != 1) {
 				RollupRunConfiguration higherPriorityConfig = rollupRunConfigRepo
-						.findByEntityIdAndParameterStd_IdAndSourceOrLoadAndRollupConfigStd_Priority(
+						.findByEntityIdAndParameterStd_IdAndSourceLoadAndRollupConfigStd_Priority(
 								rollupRunConfig.getEntityId(), rollupRunConfig.getParameterStd(),
-								rollupRunConfig.getSourceOrLoad(),
+								rollupRunConfig.getSourceLoad(),
 								rollupRunConfig.getRollupConfigStd().getPriority() - 1);
 
 				RollupRunHistory higherPriorityRH = rollupRunHistoryRepo
@@ -221,8 +220,8 @@ public class RollupDataService {
 
 		} else if (rollupRunConfig.getRollupSrc().equalsIgnoreCase(Constants.ROLLUP_SRC_CHILDROLLUP)) {
 			List<RollupRunConfiguration> ChildEntityConfigs = rollupRunConfigRepo
-					.findByLayoutIdAndParameterStd_IdAndAndSourceOrLoadAndOrder(rollupRunConfig.getLayoutId(),
-							rollupRunConfig.getParameterStd().getId(), rollupRunConfig.getSourceOrLoad(),
+					.findByLayoutIdAndParameterStd_IdAndAndSourceLoadAndOrder(rollupRunConfig.getLayoutId(),
+							rollupRunConfig.getParameterStd().getId(), rollupRunConfig.getSourceLoad(),
 							rollupRunConfig.getOrder() + 1);
 			for (RollupRunConfiguration ChildEntityConfig : ChildEntityConfigs) {
 				RollupRunHistory childRH = rollupRunHistoryRepo
@@ -246,7 +245,7 @@ public class RollupDataService {
 
 		rollupParamRequest.setAggregateMethod(rollupRunConfig.getRollupConfigStd().getAggr());
 		rollupParamRequest.setDsAgg(rollupRunConfig.getRollupConfigStd().getAggr());
-		rollupParamRequest.setSourceOrLoad(rollupRunConfig.getSourceOrLoad());
+		rollupParamRequest.setSourceOrLoad(rollupRunConfig.getSourceLoad());
 		rollupParamRequest.setParameterName(rollupRunConfig.getParameterStd().getParamKey());
 		rollupParamRequest.setSourceLoadType(Constants.ENTITY_GROUPING);
 

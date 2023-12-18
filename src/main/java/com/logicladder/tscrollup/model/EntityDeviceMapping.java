@@ -23,6 +23,8 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@javax.persistence.Entity
+
 
 @Table(name = "entity_device_mapping")
 public class EntityDeviceMapping {

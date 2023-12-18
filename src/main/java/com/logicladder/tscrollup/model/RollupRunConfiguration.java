@@ -45,7 +45,7 @@ public class RollupRunConfiguration {
 	private ParameterStd parameterStd;
 
 	@Column(name = "source_or_load")
-	private String sourceOrLoad;
+	private String sourceLoad;
 
 	@Column(name = "rollup_Source")
 	private String rollupSrc;

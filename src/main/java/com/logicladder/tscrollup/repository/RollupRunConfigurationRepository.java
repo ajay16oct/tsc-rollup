@@ -16,7 +16,7 @@ public interface RollupRunConfigurationRepository extends JpaRepository<RollupRu
 
 	RollupRunConfiguration findByEntityIdAndStatus(Long entityId, String activeStatus);
 
-	List<RollupRunConfiguration> findByOrgIdAndEntityIdAndLayoutIdAndRollupConfigStdIdAndParameterStdIdAndSourceOrLoadAndOrderAndRollupIntervalKeyAndRollupSrc(
+	List<RollupRunConfiguration> findByOrgIdAndEntityIdAndLayoutIdAndRollupConfigStdIdAndParameterStdIdAndSourceLoadAndOrderAndRollupIntervalKeyAndRollupSrc(
 			int orgId, Long entityId, int layoutId, RollupConfigurationStd rollupConfigStd, ParameterStd parameterStd,
 			String sourceOrLoad, int order, String rollupIntervalKey, String rollupSrc);
 
@@ -25,10 +25,10 @@ public interface RollupRunConfigurationRepository extends JpaRepository<RollupRu
 
 	List<RollupRunConfiguration> findByStatusOrderByOrderDesc(String activeStatus);
 
-	RollupRunConfiguration findByEntityIdAndParameterStd_IdAndSourceOrLoadAndRollupConfigStd_Priority(Long entityId,
+	RollupRunConfiguration findByEntityIdAndParameterStd_IdAndSourceLoadAndRollupConfigStd_Priority(Long entityId,
 			ParameterStd parameterStd, String sourceOrLoad, int i);
 
-	List<RollupRunConfiguration> findByLayoutIdAndParameterStd_IdAndAndSourceOrLoadAndOrder(int layoutId,
+	List<RollupRunConfiguration> findByLayoutIdAndParameterStd_IdAndAndSourceLoadAndOrder(int layoutId,
 			Long parameterStdId, String sourceOrLoad, int order);
 
 }

@@ -6,8 +6,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.logicladder.tscrollup.model.EntityDeviceMappingProperties;
 
-public interface EntityDeviceMappingPropertiesRepository extends JpaRepository<EntityDeviceMappingPropertiesRepository, Long> {
+public interface EntityDeviceMappingPropertiesRepository extends JpaRepository<EntityDeviceMappingProperties, Long> {
 
-	 List<EntityDeviceMappingProperties> findByIdIn(List<Long> appMappingIds); 
-	
+	List<EntityDeviceMappingProperties> findByIdIn(List<Long> appMappingIds);
+
 }
