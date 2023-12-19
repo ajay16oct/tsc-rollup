@@ -191,15 +191,16 @@ public class RollupDataService {
 					endTime = deviceLastDataAt;
 				}
 
-				if (endTime != null && deviceLastDataAt.isAfter(endTime)) {
-					endTime = deviceLastDataAt;
-					RollupEntityDeviceMapping rollupDeviceMap = new RollupEntityDeviceMapping();
-					rollupDeviceMap.setDeviceParamLastDataAt(endTime);
+				if (endTime != null) {
+					if (runHistory.getLastGeneratedUpto().isAfter(endTime))
+						continue;
 				}
 
-				if (!endTime.isAfter(runHistory.getLastGeneratedUpto())) {
-					continue;
+				if (endTime != null && deviceLastDataAt.isAfter(endTime)) {
+					endTime = deviceLastDataAt;
 				}
+				RollupEntityDeviceMapping rollupDeviceMap = new RollupEntityDeviceMapping();
+				rollupDeviceMap.setDeviceParamLastDataAt(deviceLastDataAt);
 
 			}
 

@@ -17,7 +17,7 @@ public interface RollupRunConfigurationRepository extends JpaRepository<RollupRu
 	RollupRunConfiguration findByEntityIdAndStatus(Long entityId, String activeStatus);
 
 	List<RollupRunConfiguration> findByOrgIdAndEntityIdAndLayoutIdAndRollupConfigStdIdAndParameterStdIdAndSourceLoadAndOrderAndRollupIntervalKeyAndRollupSrc(
-			int orgId, Long entityId, int layoutId, RollupConfigurationStd rollupConfigStd, ParameterStd parameterStd,
+			Long orgId, Long entityId, int layoutId, RollupConfigurationStd rollupConfigStd, ParameterStd parameterStd,
 			String sourceOrLoad, int order, String rollupIntervalKey, String rollupSrc);
 
 	List<RollupRunConfiguration> findByEntityIdAndStatusAndParameterStdId(Long id, String activeStatus,

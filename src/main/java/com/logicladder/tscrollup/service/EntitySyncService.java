@@ -67,7 +67,8 @@ public class EntitySyncService {
 
 	private void processEntity(Entities entity, List<RollupConfigurationStd> rollupConfigsStd) {
 		// Process child entities recursively
-		List<Entities> childEntities = entityRepository.findByParentIdAndStatus(entity.getId(), Constants.ACTIVE_STATUS);
+		List<Entities> childEntities = entityRepository.findByParentIdAndStatus(entity.getId(),
+				Constants.ACTIVE_STATUS);
 		for (Entities childEntity : childEntities) {
 			processEntity(childEntity, rollupConfigsStd);
 		}
@@ -106,7 +107,7 @@ public class EntitySyncService {
 
 				if (checkRollupRunConfigurationExists(rollupRunConfiguration)) {
 					rollupRunConfigurationRepository.save(rollupRunConfiguration);
-					insertTSDBMetric(rollupRunConfiguration);
+					createAndPostTSDBMetric(rollupRunConfiguration);
 				}
 
 			}
@@ -114,7 +115,7 @@ public class EntitySyncService {
 		}
 	}
 
-	private void insertTSDBMetric(RollupRunConfiguration rollupRunConfiguration) {
+	private void createAndPostTSDBMetric(RollupRunConfiguration rollupRunConfiguration) {
 		String rollupMetric = TSDBFactory.generateTSDBMetric(rollupRunConfiguration.getOrgId(),
 				rollupRunConfiguration.getParameterStd().getLabel(), rollupRunConfiguration.getRollupIntervalKey(),
 				null);

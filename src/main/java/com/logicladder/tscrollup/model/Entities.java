@@ -26,10 +26,10 @@ public class Entities {
 	private Long id;
 
 	@Column(name = "root_org_id")
-	private int rootOrgId;
+	private Long rootOrgId;
 
 	@Column(name = "org_id")
-	private int orgId;
+	private Long orgId;
 
 	@Column(name = "name")
 	private String name;

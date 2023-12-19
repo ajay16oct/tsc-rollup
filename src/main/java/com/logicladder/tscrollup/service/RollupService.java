@@ -20,7 +20,7 @@ public class RollupService {
 	@Autowired
 	private RollupDataService dataService;
 
-	@Scheduled(cron = "0 0 */3 * * *")
+	@Scheduled(cron = "${cron_value}")
 	public void sycEntityandDevicesData() {
 		logger.debug("Loading Entity table to sync with RollupRunConfig");
 		entitySyncService.syncEntitiesRollupRunConfiguration();

@@ -28,7 +28,7 @@ public class RollupRunConfiguration {
 	private int id;
 
 	@Column(name = "org_id")
-	private int orgId;
+	private Long orgId;
 
 	@Column(name = "entity_id")
 	private Long entityId;
