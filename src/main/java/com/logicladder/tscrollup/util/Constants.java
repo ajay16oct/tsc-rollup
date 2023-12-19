@@ -18,6 +18,13 @@ public class Constants {
 	public static final String ROLLUP_HEADER = "tsc.";
 	public static final String ROLLUP_VERSION = ".v1.rollup.";
 	
+	
+//	Caffine Cache Constants
+	public static final String CACHE_DEVICE = "device";
+	public static final String CACHE_ENTITY_DEVICE_MAP = "entityDeviceMap";
+	public static final String CACHE_ROLLUP_CONFIG_STD = "rollupConfigStd";
+	public static final String CACHE_ROLLUP_RUN_CONFIGS = "rollupRunConfiguration";
+	
 			
 
 }

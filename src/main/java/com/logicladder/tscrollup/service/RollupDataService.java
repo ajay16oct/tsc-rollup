@@ -86,7 +86,7 @@ public class RollupDataService {
 				rollupRunHistory.setRollupRunConfig(rollupRunConfig);
 				rollupRunHistory.setLastGeneratedFrom(startTime);
 				rollupRunHistory.setLastGeneratedUpto(endTime);
-				rollupRunHistory.setLastRunAt(null);
+				rollupRunHistory.setLastRunAt(LocalDateTime.now());
 
 				rollupRunHistoryRepo.save(rollupRunHistory);
 

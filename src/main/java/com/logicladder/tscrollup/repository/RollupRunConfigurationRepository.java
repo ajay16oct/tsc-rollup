@@ -2,6 +2,7 @@ package com.logicladder.tscrollup.repository;
 
 import java.util.List;
 
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.logicladder.tscrollup.model.ParameterStd;
@@ -22,7 +23,8 @@ public interface RollupRunConfigurationRepository extends JpaRepository<RollupRu
 
 	List<RollupRunConfiguration> findByEntityIdAndStatusAndParameterStdId(Long id, String activeStatus,
 			Long paramStdId);
-
+	
+	@Cacheable("rollupRunConfiguration")
 	List<RollupRunConfiguration> findByStatusOrderByOrderDesc(String activeStatus);
 
 	RollupRunConfiguration findByEntityIdAndParameterStd_IdAndSourceLoadAndRollupConfigStd_Priority(Long entityId,

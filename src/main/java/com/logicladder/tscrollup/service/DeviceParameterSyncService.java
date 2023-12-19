@@ -2,6 +2,8 @@ package com.logicladder.tscrollup.service;
 
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -19,6 +21,8 @@ import com.logicladder.tscrollup.util.Constants;
 
 @Service
 public class DeviceParameterSyncService {
+	
+	Logger logger = LoggerFactory.getLogger(DeviceParameterSyncService.class);
 
 	@Autowired
 	private RollupRunConfigurationRepository rollupRunConfigurationRepository;
@@ -38,6 +42,7 @@ public class DeviceParameterSyncService {
 				.findAllByStatus(Constants.ACTIVE_STATUS);
 
 		for (RollupRunConfiguration rollupRunConfiguration : rollupRunConfigurations) {
+			logger.info("Creating Rollup Device mapping for rollup config Id" + rollupRunConfiguration.getId());
 			List<EntityDeviceMapping> entityDeviceMappings = entityDeviceMappingRepository
 					.findByEntityIdAndPropertiesIsNotEmpty(rollupRunConfiguration.getEntityId());
 			if (entityDeviceMappings != null) {
@@ -49,6 +54,10 @@ public class DeviceParameterSyncService {
 						if (parameter.getParameterStd().isCounter()) {
 							exists = rollupEntityDeviceMappingRepository.existsByDeviceIdAndRollupConfigId(
 									entityDeviceMapping.getDevice().getId(), rollupRunConfiguration.getId());
+							if (exists) {
+								logger.info("Skipping to add device due to rollup params not available" + device.getId());
+								continue;
+							}
 						}
 						if (!exists) {
 							RollupEntityDeviceMapping rollupEntityDeviceMapping = new RollupEntityDeviceMapping();
@@ -61,6 +70,8 @@ public class DeviceParameterSyncService {
 							rollupEntityDeviceMapping.setDeviceParamLastDataAt(paramLastArrived.getLastArrivedAt());
 
 							rollupEntityDeviceMappingRepository.save(rollupEntityDeviceMapping);
+							
+							logger.info("Added device to entity device map" + device.getId());
 						}
 
 					}
