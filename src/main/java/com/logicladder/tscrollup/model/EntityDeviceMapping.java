@@ -41,7 +41,7 @@ public class EntityDeviceMapping {
 
 	@OneToOne
 	@JoinColumn(name = "entity_id", referencedColumnName = "id")
-	private Entity entity;
+	private Entities entity;
 
 	@OneToOne
 	@JoinColumn(name = "device_id", referencedColumnName = "id")

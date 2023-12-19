@@ -6,13 +6,14 @@ import java.util.Set;
 
 import javax.transaction.Transactional;
 
+import org.json.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.logicladder.tscrollup.model.DeviceParameterInfo;
-import com.logicladder.tscrollup.model.Entity;
+import com.logicladder.tscrollup.model.Entities;
 import com.logicladder.tscrollup.model.EntityDeviceMapping;
 import com.logicladder.tscrollup.model.EntityDeviceMappingProperties;
 import com.logicladder.tscrollup.model.Layout;
@@ -24,6 +25,7 @@ import com.logicladder.tscrollup.repository.LayoutRepository;
 import com.logicladder.tscrollup.repository.RollupConfigurationStdRepository;
 import com.logicladder.tscrollup.repository.RollupRunConfigurationRepository;
 import com.logicladder.tscrollup.util.Constants;
+import com.logicladder.tscrollup.util.TSDBFactory;
 
 @Service
 public class EntitySyncService {
@@ -45,25 +47,28 @@ public class EntitySyncService {
 	@Autowired
 	private LayoutRepository layoutRepo;
 
+	@Autowired
+	TSDBService tsdbService;
+
 	@Transactional
 	public void syncEntitiesRollupRunConfiguration() {
 		List<RollupConfigurationStd> rollupConfigsStd = rollupConfigStdRepo.findAllByStatus(Constants.ACTIVE_STATUS);
 		List<Layout> layouts = layoutRepo.findAllByStatus(Constants.ACTIVE_STATUS);
 
 		for (Layout layout : layouts) {
-			List<Entity> entities = entityRepository
+			List<Entities> entities = entityRepository
 					.findAllByStatusAndIsRollupCalculationAndLayoutId(Constants.ACTIVE_STATUS, true, layout.getId());
 
-			for (Entity entity : entities) {
+			for (Entities entity : entities) {
 				processEntity(entity, rollupConfigsStd);
 			}
 		}
 	}
 
-	private void processEntity(Entity entity, List<RollupConfigurationStd> rollupConfigsStd) {
+	private void processEntity(Entities entity, List<RollupConfigurationStd> rollupConfigsStd) {
 		// Process child entities recursively
-		List<Entity> childEntities = entityRepository.findByParentIdAndStatus(entity.getId(), Constants.ACTIVE_STATUS);
-		for (Entity childEntity : childEntities) {
+		List<Entities> childEntities = entityRepository.findByParentIdAndStatus(entity.getId(), Constants.ACTIVE_STATUS);
+		for (Entities childEntity : childEntities) {
 			processEntity(childEntity, rollupConfigsStd);
 		}
 
@@ -101,6 +106,7 @@ public class EntitySyncService {
 
 				if (checkRollupRunConfigurationExists(rollupRunConfiguration)) {
 					rollupRunConfigurationRepository.save(rollupRunConfiguration);
+					insertTSDBMetric(rollupRunConfiguration);
 				}
 
 			}
@@ -108,7 +114,16 @@ public class EntitySyncService {
 		}
 	}
 
-	private boolean rollupParameterExistsInEntity(Entity entity, RollupConfigurationStd rollupConfigStd) {
+	private void insertTSDBMetric(RollupRunConfiguration rollupRunConfiguration) {
+		String rollupMetric = TSDBFactory.generateTSDBMetric(rollupRunConfiguration.getOrgId(),
+				rollupRunConfiguration.getParameterStd().getLabel(), rollupRunConfiguration.getRollupIntervalKey(),
+				null);
+		JSONObject jsonObject = new JSONObject();
+		jsonObject.put("metric", rollupMetric);
+		tsdbService.postData(rollupMetric);
+	}
+
+	private boolean rollupParameterExistsInEntity(Entities entity, RollupConfigurationStd rollupConfigStd) {
 		List<EntityDeviceMapping> attachedDevices = entityDeviceMappingRepository
 				.findByEntityIdAndPropertiesIsNotEmpty(entity.getId());
 
@@ -124,7 +139,7 @@ public class EntitySyncService {
 		return false;
 	}
 
-	private RollupRunConfiguration createRollupRunConfiguration(Entity entity, RollupConfigurationStd rollupConfigStd,
+	private RollupRunConfiguration createRollupRunConfiguration(Entities entity, RollupConfigurationStd rollupConfigStd,
 			String sourceOrLoad, String rollupSource) {
 
 		RollupRunConfiguration rollupRunConfiguration = new RollupRunConfiguration();
@@ -149,8 +164,8 @@ public class EntitySyncService {
 		Set<String> sourceOrLoadSet = new HashSet<>();
 
 		if (isRollup) {
-			List<Entity> childEntities = entityRepository.findByParentIdAndStatus(entityId, Constants.ACTIVE_STATUS);
-			for (Entity childEntity : childEntities) {
+			List<Entities> childEntities = entityRepository.findByParentIdAndStatus(entityId, Constants.ACTIVE_STATUS);
+			for (Entities childEntity : childEntities) {
 				RollupRunConfiguration childRollupConfiguration = rollupRunConfigurationRepository
 						.findByEntityIdAndStatus(childEntity.getId(), Constants.ACTIVE_STATUS);
 				sourceOrLoadSet.add(childRollupConfiguration.getSourceLoad());
@@ -185,9 +200,9 @@ public class EntitySyncService {
 	}
 
 	private boolean isFromChildRollup(Long entityId, RollupConfigurationStd rollupConfigStd) {
-		List<Entity> childEntities = entityRepository.findByParentIdAndStatus(entityId, Constants.ACTIVE_STATUS);
+		List<Entities> childEntities = entityRepository.findByParentIdAndStatus(entityId, Constants.ACTIVE_STATUS);
 		boolean isFromChildRollup = false;
-		for (Entity childEntity : childEntities) {
+		for (Entities childEntity : childEntities) {
 			if (!childEntity.isRollupCalculation()) {
 				return false;
 			}
@@ -212,7 +227,7 @@ public class EntitySyncService {
 	}
 
 	private int getEntityOrder(Long entityId, int currentLevel) {
-		Entity entity = entityRepository.findById(entityId).orElse(null);
+		Entities entity = entityRepository.findById(entityId).orElse(null);
 
 		if (entity.getParentId() == null) {
 			return currentLevel;

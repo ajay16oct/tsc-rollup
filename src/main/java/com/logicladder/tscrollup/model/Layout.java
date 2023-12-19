@@ -44,5 +44,5 @@ public class Layout {
 
 	@OneToMany
 	@JoinColumn(name = "entity_id", referencedColumnName = "id")
-	private List<Entity> entities;
+	private List<Entities> entities;
 }

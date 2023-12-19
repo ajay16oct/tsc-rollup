@@ -17,8 +17,8 @@ import lombok.Setter;
 @AllArgsConstructor
 @javax.persistence.Entity
 
-@Table(name = "entity")
-public class Entity {
+@Table(name = "entities")
+public class Entities {
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)

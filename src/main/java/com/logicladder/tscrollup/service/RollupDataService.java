@@ -31,6 +31,7 @@ import com.logicladder.tscrollup.requestDTO.RollupEntityDataRequestDTO;
 import com.logicladder.tscrollup.requestDTO.RollupEntityParameterDataRequestDTO;
 import com.logicladder.tscrollup.responseDTO.RollupEntityDataResponseDTO;
 import com.logicladder.tscrollup.util.Constants;
+import com.logicladder.tscrollup.util.TSDBFactory;
 
 @Service
 public class RollupDataService {
@@ -112,7 +113,7 @@ public class RollupDataService {
 				for (RollupEntityDeviceMapping rollupConfigDevice : rollupConfigDeviceMap) {
 					ParameterLastArrived paramLastArrived = parameterLastArrivedRepo.findByDeviceIdAndDeviceParamInfoId(
 							rollupConfigDevice.getDeviceId(), rollupRunConfig.getParameterStd().getId());
-					LocalDateTime deviceFirstDataAt = paramLastArrived.getFirstDataAt();
+					LocalDateTime deviceFirstDataAt = paramLastArrived.getCreationDate();
 
 					if (startTime == null || deviceFirstDataAt.isBefore(startTime)) {
 						startTime = deviceFirstDataAt;
@@ -315,8 +316,7 @@ public class RollupDataService {
 				jsonObject.put("timestamp", timestamp);
 				jsonObject.put("data", value);
 
-				String rollupMetric = "tsc." + response.getOrgID() + "." + response.getParamLabel() + ".v1.rollup."
-						+ rollupRunConfig.getRollupIntervalKey();
+				String rollupMetric = generateTSDBMetric(rollupRunConfig);
 
 				tags.put("orgID", response.getOrgID());
 				tags.put("entityId", response.getEntityID());
@@ -337,6 +337,13 @@ public class RollupDataService {
 		}
 
 		return jsonArray;
+	}
+
+	private String generateTSDBMetric(RollupRunConfiguration rollupRunConfiguration) {
+		String rollupMetric = TSDBFactory.generateTSDBMetric(rollupRunConfiguration.getOrgId(),
+				rollupRunConfiguration.getParameterStd().getLabel(), rollupRunConfiguration.getRollupIntervalKey(),
+				null);
+		return rollupMetric;
 	}
 
 	public boolean persistDataToTSDB(JSONArray preparedDataForTSDB) {

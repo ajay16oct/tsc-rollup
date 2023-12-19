@@ -38,8 +38,8 @@ public class ParameterLastArrived {
 	@Column(name = "status")
 	private String status;
 
-	@Column(name = "first_Data_At")
-	private LocalDateTime firstDataAt;
+	@Column(name = "creation_date")
+	private LocalDateTime creationDate;
 
 	@Column(name = "created_by")
 	private Long createdBy;

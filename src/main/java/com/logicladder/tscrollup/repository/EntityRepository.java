@@ -1,23 +1,23 @@
 package com.logicladder.tscrollup.repository;
 
-import com.logicladder.tscrollup.model.Entity;
+import com.logicladder.tscrollup.model.Entities;
 
 import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface EntityRepository extends JpaRepository<Entity, Long> {
+public interface EntityRepository extends JpaRepository<Entities, Long> {
 
-	Optional<Entity> findById(int entityId);
+	Optional<Entities> findById(int entityId);
 
-	List<Entity> findAllByStatusAndIsRollupCalculation(String status, boolean isRollupCalculation);
+	List<Entities> findAllByStatusAndIsRollupCalculation(String status, boolean isRollupCalculation);
 
 	boolean existsByParentId(Long id);
 
-	List<Entity> findAllByStatusAndIsRollupCalculationAndLayoutId(String activeStatus, boolean rollupStatus,
+	List<Entities> findAllByStatusAndIsRollupCalculationAndLayoutId(String activeStatus, boolean rollupStatus,
 			Long layotuId);
 
-	List<Entity> findByParentIdAndStatus(Long entityId, String activeStatus);
+	List<Entities> findByParentIdAndStatus(Long entityId, String activeStatus);
 
 }
