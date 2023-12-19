@@ -5,6 +5,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import com.logicladder.tscrollup.model.Device;
@@ -36,6 +37,7 @@ public class DeviceParameterSyncService {
 	@Autowired
 	ParameterLastArrivedRepository parameterLastArrivedRepo;
 
+	@Scheduled(cron = "${cron_value_device_sync}")
 	public void insertDeviceForEntities() {
 
 		List<RollupRunConfiguration> rollupRunConfigurations = rollupRunConfigurationRepository

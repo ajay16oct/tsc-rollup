@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 
@@ -36,7 +37,7 @@ import com.logicladder.tscrollup.util.TSDBFactory;
 @Service
 public class RollupDataService {
 
-	Logger logger = LoggerFactory.getLogger(RollupService.class);
+	Logger logger = LoggerFactory.getLogger(RollupDataService.class);
 
 	private final WebClient webClient;
 
@@ -61,7 +62,8 @@ public class RollupDataService {
 
 	@Autowired
 	ParameterLastArrivedRepository parameterLastArrivedRepo;
-
+	
+	@Scheduled(cron = "${cron_value_rollup_service}")
 	public void processEntityData() {
 
 		List<RollupRunConfiguration> activeRollupConfigurations = rollupRunConfigRepo

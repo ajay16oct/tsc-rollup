@@ -10,6 +10,7 @@ import org.json.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import com.logicladder.tscrollup.model.DeviceParameterInfo;
@@ -51,6 +52,7 @@ public class EntitySyncService {
 	TSDBService tsdbService;
 
 	@Transactional
+	@Scheduled(cron = "${cron_value_entity_sync}")
 	public void syncEntitiesRollupRunConfiguration() {
 		List<RollupConfigurationStd> rollupConfigsStd = rollupConfigStdRepo.findAllByStatus(Constants.ACTIVE_STATUS);
 		List<Layout> layouts = layoutRepo.findAllByStatus(Constants.ACTIVE_STATUS);
