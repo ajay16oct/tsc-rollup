@@ -310,7 +310,7 @@ public class RollupDataService {
 			for (Map<String, String> dataPoint : dataPoints) {
 				JSONObject jsonObject = new JSONObject();
 
-				String timestamp = dataPoint.get("timestamp");
+				String timestamp = dataPoint.get("date");
 				String value = dataPoint.get("value");
 
 				jsonObject.put("stdParamName", response.getParamLabel());
