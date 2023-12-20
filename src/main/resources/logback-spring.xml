@@ -1,8 +1,10 @@
+
 <configuration>
 	<property name="LOG_ROOT" value="logs" />
 	<property name="LOG_FILE_NAME" value="tsc-rollup-service" />
 
-	<appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+	<appender name="STDOUT"
+		class="ch.qos.logback.core.ConsoleAppender">
 		<encoder>
 			<Pattern>
 				%d{HH:mm:ss.SSS} [%t] %-5level [%C{36}] - %msg%n
@@ -22,8 +24,7 @@
 			<maxFileSize>10MB</maxFileSize>
 			<!-- 30 days to keep -->
 			<maxHistory>30</maxHistory>
-			<!-- total size of all archive files, if total size > 100GB, it will
-			delete 
+			<!-- total size of all archive files, if total size > 100GB, it will delete 
 				old archived file -->
 			<totalSizeCap>100GB</totalSizeCap>
 		</rollingPolicy>
@@ -34,12 +35,12 @@
 		</encoder>
 	</appender>
 
-	<root level="info">
+	<root level="trace">
 		<appender-ref ref="STDOUT" />
 		<appender-ref ref="FILE" />
 	</root>
 
-	<logger name="com.logicladder" level="debug" additivity="false">
+	<logger name="com.logicladder" level="trace" additivity="false">
 		<appender-ref ref="STDOUT" />
 		<appender-ref ref="FILE" />
 	</logger>

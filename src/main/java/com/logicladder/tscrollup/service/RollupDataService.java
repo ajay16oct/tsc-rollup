@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 
@@ -35,6 +36,7 @@ import com.logicladder.tscrollup.util.Constants;
 import com.logicladder.tscrollup.util.TSDBFactory;
 
 @Service
+@Component
 public class RollupDataService {
 
 	Logger logger = LoggerFactory.getLogger(RollupDataService.class);
@@ -68,7 +70,14 @@ public class RollupDataService {
 
 		List<RollupRunConfiguration> activeRollupConfigurations = rollupRunConfigRepo
 				.findByStatusOrderByOrderDesc(Constants.ACTIVE_STATUS);
+		
+	    if (activeRollupConfigurations.isEmpty()) {
+	        logger.warn("No active rollup configurations found. Returning from the method.");
+	        return;
+	    }
+		
 		for (RollupRunConfiguration rollupRunConfig : activeRollupConfigurations) {
+			logger.info("Calculating Rollup Data for rollup Config ID : " + rollupRunConfig.getId());
 
 			LocalDateTime startTime = getStartTime(rollupRunConfig);
 			LocalDateTime endTime = getEndTime(rollupRunConfig);

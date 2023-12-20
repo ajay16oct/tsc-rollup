@@ -11,6 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 
 import com.logicladder.tscrollup.model.DeviceParameterInfo;
@@ -29,6 +30,7 @@ import com.logicladder.tscrollup.util.Constants;
 import com.logicladder.tscrollup.util.TSDBFactory;
 
 @Service
+@Component
 public class EntitySyncService {
 
 	Logger logger = LoggerFactory.getLogger(EntitySyncService.class);
@@ -58,10 +60,12 @@ public class EntitySyncService {
 		List<Layout> layouts = layoutRepo.findAllByStatus(Constants.ACTIVE_STATUS);
 
 		for (Layout layout : layouts) {
-			List<Entities> entities = entityRepository
-					.findAllByStatusAndIsRollupCalculationAndLayoutId(Constants.ACTIVE_STATUS, true, layout.getId());
+			logger.info("Checking Rollup entity existence for layoutId" + layout.getId());
+			List<Entities> entities = entityRepository.findAllByStatusAndLayoutId(Constants.ACTIVE_STATUS,
+					layout.getId());
 
 			for (Entities entity : entities) {
+				logger.info("Checking rollup Config for entityId" + entity.getId());
 				processEntity(entity, rollupConfigsStd);
 			}
 		}
@@ -71,10 +75,12 @@ public class EntitySyncService {
 		// Process child entities recursively
 		List<Entities> childEntities = entityRepository.findByParentIdAndStatus(entity.getId(),
 				Constants.ACTIVE_STATUS);
-		for (Entities childEntity : childEntities) {
-			processEntity(childEntity, rollupConfigsStd);
+		if (!childEntities.isEmpty()) {
+			for (Entities childEntity : childEntities) {
+				processEntity(childEntity, rollupConfigsStd);
+			}
 		}
-
+		
 		boolean isDeviceAttached = entityDeviceMappingRepository
 				.existsByEntityIdAndPropertiesIsNotEmpty(entity.getId());
 		boolean notLeafNode = entityRepository.existsByParentId(entity.getId());
