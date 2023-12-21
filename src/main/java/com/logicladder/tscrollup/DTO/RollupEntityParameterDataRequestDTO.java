@@ -1,4 +1,4 @@
-package com.logicladder.tscrollup.requestDTO;
+package com.logicladder.tscrollup.DTO;
 
 import javax.validation.constraints.NotBlank;
 

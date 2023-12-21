@@ -7,7 +7,6 @@ import javax.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 
@@ -41,7 +40,7 @@ public class DeviceParameterSyncService {
 	@Autowired
 	ParameterLastArrivedRepository parameterLastArrivedRepo;
 
-	@Scheduled(cron = "${cron_value_device_sync}")
+//	@Scheduled(cron = "${cron_value_device_sync}")
 	@Transactional
 	public void insertDeviceForEntities() {
 
@@ -51,7 +50,7 @@ public class DeviceParameterSyncService {
 		for (RollupRunConfiguration rollupRunConfiguration : rollupRunConfigurations) {
 			logger.info("Creating Rollup Device mapping for rollup config Id" + rollupRunConfiguration.getId());
 			List<EntityDeviceMapping> entityDeviceMappings = entityDeviceMappingRepository
-					.findByEntityIdAndPropertiesIsNotEmpty(rollupRunConfiguration.getEntityId());
+					.findByEntities_IdAndPropertiesIsNotEmpty(rollupRunConfiguration.getEntityId());
 			if (entityDeviceMappings != null) {
 				for (EntityDeviceMapping entityDeviceMapping : entityDeviceMappings) {
 					boolean exists = false;

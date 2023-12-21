@@ -25,10 +25,10 @@ public class RollupEntityDeviceMapping {
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.AUTO)
-	private int id;
+	private Long id;
 
 	@Column(name = "rollup_run_configuration_id")
-	private int rollupConfigId;
+	private Long rollupConfigId;
 	
 	@Column(name = "device_id")
 	private Long deviceId;

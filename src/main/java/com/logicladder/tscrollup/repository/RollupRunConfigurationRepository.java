@@ -11,19 +11,12 @@ import com.logicladder.tscrollup.model.RollupRunConfiguration;
 
 public interface RollupRunConfigurationRepository extends JpaRepository<RollupRunConfiguration, Long> {
 
-	boolean existsByOrgIdAndEntityIdAndLayoutId(int orgId, Long id, Long layoutId);
 
 	List<RollupRunConfiguration> findAllByStatus(String activeStatus);
 
 	RollupRunConfiguration findByEntityIdAndStatus(Long entityId, String activeStatus);
 
-	List<RollupRunConfiguration> findByOrgIdAndEntityIdAndLayoutIdAndRollupConfigStdIdAndParameterStdIdAndSourceLoadAndOrderAndRollupIntervalKeyAndRollupSrc(
-			Long orgId, Long entityId, int layoutId, RollupConfigurationStd rollupConfigStd, ParameterStd parameterStd,
-			String sourceOrLoad, int order, String rollupIntervalKey, String rollupSrc);
 
-	List<RollupRunConfiguration> findByEntityIdAndStatusAndParameterStdId(Long id, String activeStatus,
-			Long paramStdId);
-	
 	@Cacheable("rollupRunConfiguration")
 	List<RollupRunConfiguration> findByStatusOrderByOrderDesc(String activeStatus);
 
@@ -32,5 +25,9 @@ public interface RollupRunConfigurationRepository extends JpaRepository<RollupRu
 
 	List<RollupRunConfiguration> findByLayoutIdAndParameterStd_IdAndAndSourceLoadAndOrder(int layoutId,
 			Long parameterStdId, String sourceOrLoad, int order);
+
+	List<RollupRunConfiguration> findByEntityIdAndLayoutIdAndRollupConfigStdIdAndSourceLoadAndOrderAndRollupIntervalKeyAndStatus(
+			Long entityId, int layoutId, RollupConfigurationStd rollupConfigStd, String sourceLoad, int order,
+			String rollupIntervalKey , String status);
 
 }

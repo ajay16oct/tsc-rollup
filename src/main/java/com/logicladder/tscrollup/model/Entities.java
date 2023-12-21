@@ -1,10 +1,18 @@
 package com.logicladder.tscrollup.model;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import javax.persistence.Column;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
+import javax.persistence.JoinColumn;
+import javax.persistence.OneToMany;
+import javax.persistence.OneToOne;
 import javax.persistence.Table;
+
+import org.hibernate.annotations.Where;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -37,8 +45,13 @@ public class Entities {
 	@Column(name = "entity_type")
 	private String entityType;
 
-	@Column(name = "parent_id")
-	private Long parentId;
+	@OneToOne
+	@JoinColumn(name = "parent", referencedColumnName = "id")
+	private Entities parent;
+	
+	@OneToMany(mappedBy = "parent")
+	@Where(clause = "is_deleted != true")
+	private List<Entities> children = new ArrayList<>();
 
 	@Column(name = "layout_id")
 	private int layoutId;
@@ -48,7 +61,7 @@ public class Entities {
 
 	@Column(name = "status")
 	private String status;
-	
+
 	@Column(name = "is_rollup_calculation")
 	private boolean isRollupCalculation;
 

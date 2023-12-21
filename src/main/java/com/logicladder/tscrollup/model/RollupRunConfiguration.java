@@ -25,7 +25,7 @@ public class RollupRunConfiguration {
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.AUTO)
-	private int id;
+	private Long id;
 
 	@Column(name = "org_id")
 	private Long orgId;

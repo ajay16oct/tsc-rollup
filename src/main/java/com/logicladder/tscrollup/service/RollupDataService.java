@@ -21,6 +21,9 @@ import org.springframework.web.reactive.function.client.WebClient;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.logicladder.tscrollup.DTO.RollupDataResponseDTO;
+import com.logicladder.tscrollup.DTO.RollupEntityDataRequestDTO;
+import com.logicladder.tscrollup.DTO.RollupEntityParameterDataRequestDTO;
 import com.logicladder.tscrollup.model.ParameterLastArrived;
 import com.logicladder.tscrollup.model.RollupEntityDeviceMapping;
 import com.logicladder.tscrollup.model.RollupRunConfiguration;
@@ -29,15 +32,15 @@ import com.logicladder.tscrollup.repository.ParameterLastArrivedRepository;
 import com.logicladder.tscrollup.repository.RollupEntityDeviceMappingRepository;
 import com.logicladder.tscrollup.repository.RollupRunConfigurationRepository;
 import com.logicladder.tscrollup.repository.RollupRunHistoryRepository;
-import com.logicladder.tscrollup.requestDTO.RollupEntityDataRequestDTO;
-import com.logicladder.tscrollup.requestDTO.RollupEntityParameterDataRequestDTO;
-import com.logicladder.tscrollup.responseDTO.RollupEntityDataResponseDTO;
 import com.logicladder.tscrollup.util.Constants;
 import com.logicladder.tscrollup.util.TSDBFactory;
 
 @Service
 @Component
 public class RollupDataService {
+
+	private static final int MAX_RETRIES = 3;
+	private static final int RETRY_DELAY_MS = 1000;
 
 	Logger logger = LoggerFactory.getLogger(RollupDataService.class);
 
@@ -64,18 +67,18 @@ public class RollupDataService {
 
 	@Autowired
 	ParameterLastArrivedRepository parameterLastArrivedRepo;
-	
+
 	@Scheduled(cron = "${cron_value_rollup_service}")
 	public void processEntityData() {
 
 		List<RollupRunConfiguration> activeRollupConfigurations = rollupRunConfigRepo
 				.findByStatusOrderByOrderDesc(Constants.ACTIVE_STATUS);
-		
-	    if (activeRollupConfigurations.isEmpty()) {
-	        logger.warn("No active rollup configurations found. Returning from the method.");
-	        return;
-	    }
-		
+
+		if (activeRollupConfigurations.isEmpty()) {
+			logger.warn("No active rollup configurations found. Returning from the method.");
+			return;
+		}
+
 		for (RollupRunConfiguration rollupRunConfig : activeRollupConfigurations) {
 			logger.info("Calculating Rollup Data for rollup Config ID : " + rollupRunConfig.getId());
 
@@ -85,21 +88,13 @@ public class RollupDataService {
 			RollupEntityDataRequestDTO rollupEntityRequest = prepareEntityRequestForRollup(rollupRunConfig,
 					String.valueOf(startTime.toEpochSecond(ZoneOffset.UTC)),
 					String.valueOf(endTime.toEpochSecond(ZoneOffset.UTC)));
-			List<RollupEntityDataResponseDTO> dataResponse = getEntityDataForRollup(rollupEntityRequest);
+			List<RollupDataResponseDTO> dataResponse = getEntityDataForRollup(rollupEntityRequest);
 
 			JSONArray preparedDataForTSDB = prepareDataForPostingToTSDB(dataResponse, rollupRunConfig);
 			boolean persistToTSDB = persistDataToTSDB(preparedDataForTSDB);
 			if (persistToTSDB) {
 				logger.info("Rollup Data persited on TSDB for entityId" + rollupRunConfig.getEntityId());
-
-				RollupRunHistory rollupRunHistory = new RollupRunHistory();
-
-				rollupRunHistory.setRollupRunConfig(rollupRunConfig);
-				rollupRunHistory.setLastGeneratedFrom(startTime);
-				rollupRunHistory.setLastGeneratedUpto(endTime);
-				rollupRunHistory.setLastRunAt(LocalDateTime.now());
-
-				rollupRunHistoryRepo.save(rollupRunHistory);
+				saveRollupRunHistory(rollupRunConfig, startTime, endTime);
 
 			} else {
 				logger.error("Error persisting Data on TSDB for entityId" + rollupRunConfig.getEntityId());
@@ -107,6 +102,19 @@ public class RollupDataService {
 
 		}
 
+	}
+
+	private void saveRollupRunHistory(RollupRunConfiguration rollupRunConfig, LocalDateTime startTime,
+			LocalDateTime endTime) {
+		RollupRunHistory rollupRunHistory = new RollupRunHistory();
+
+		rollupRunHistory.setRollupRunConfig(rollupRunConfig);
+		rollupRunHistory.setLastGeneratedFrom(startTime);
+		rollupRunHistory.setLastGeneratedUpto(endTime);
+		rollupRunHistory.setLastRunAt(LocalDateTime.now());
+
+		rollupRunHistoryRepo.save(rollupRunHistory);
+		logger.info("Rollup Data persisted on TSDB for entityId {}", rollupRunConfig.getEntityId());
 	}
 
 	private LocalDateTime getStartTime(RollupRunConfiguration rollupRunConfig) {
@@ -280,7 +288,7 @@ public class RollupDataService {
 
 	}
 
-	private List<RollupEntityDataResponseDTO> getEntityDataForRollup(RollupEntityDataRequestDTO rollupDatarequestdto) {
+	private List<RollupDataResponseDTO> getEntityDataForRollup(RollupEntityDataRequestDTO rollupDatarequestdto) {
 
 		String response = webClient.post().uri(dataURI).contentType(MediaType.APPLICATION_JSON)
 				.bodyValue(rollupDatarequestdto).retrieve().bodyToMono(String.class).block();
@@ -289,7 +297,7 @@ public class RollupDataService {
 			logger.info("Received response from data service: {}", response);
 
 			try {
-				List<RollupEntityDataResponseDTO> dataResponse = convertResponseToDTO(response);
+				List<RollupDataResponseDTO> dataResponse = convertResponseToDTO(response);
 				return dataResponse;
 
 			} catch (JsonProcessingException e) {
@@ -303,18 +311,18 @@ public class RollupDataService {
 
 	}
 
-	private List<RollupEntityDataResponseDTO> convertResponseToDTO(String response) throws JsonProcessingException {
+	private List<RollupDataResponseDTO> convertResponseToDTO(String response) throws JsonProcessingException {
 		ObjectMapper objectMapper = new ObjectMapper();
-		return objectMapper.readValue(response, new TypeReference<List<RollupEntityDataResponseDTO>>() {
+		return objectMapper.readValue(response, new TypeReference<List<RollupDataResponseDTO>>() {
 		});
 	}
 
-	private JSONArray prepareDataForPostingToTSDB(List<RollupEntityDataResponseDTO> dataResponse,
+	private JSONArray prepareDataForPostingToTSDB(List<RollupDataResponseDTO> dataResponse,
 			RollupRunConfiguration rollupRunConfig) {
 		logger.debug("Preparing Rollup data to post on TSDB : {}", dataResponse);
 		JSONArray jsonArray = new JSONArray();
 
-		for (RollupEntityDataResponseDTO response : dataResponse) {
+		for (RollupDataResponseDTO response : dataResponse) {
 			List<Map<String, String>> dataPoints = response.getData();
 			JSONObject tags = new JSONObject();
 
@@ -368,8 +376,7 @@ public class RollupDataService {
 		}
 		logger.debug("Persisting data: {}", data);
 
-		int maxRetries = 3;
-		for (int retryCount = 0; retryCount < maxRetries; retryCount++) {
+		for (int retryCount = 0; retryCount < MAX_RETRIES; retryCount++) {
 			try {
 				long time1 = System.currentTimeMillis();
 				ResponseEntity<String> response = tsdbService.postData(data);
@@ -386,7 +393,7 @@ public class RollupDataService {
 				logger.error("Error persisting data (Retrying).", e);
 				logger.info("Retrying after 1000 ms");
 				try {
-					Thread.sleep(1000);
+					Thread.sleep(RETRY_DELAY_MS);
 				} catch (InterruptedException e1) {
 					logger.error("Error in Thread Sleep: ", e);
 				}

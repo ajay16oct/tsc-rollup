@@ -25,7 +25,7 @@ public class RollupConfigurationStd {
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.AUTO)
-	private int id;
+	private Long id;
 
 	@OneToOne
 	@JoinColumn(name = "parmeter_std_id", referencedColumnName = "id")

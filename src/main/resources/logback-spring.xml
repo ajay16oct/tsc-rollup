@@ -35,12 +35,12 @@
 		</encoder>
 	</appender>
 
-	<root level="trace">
+	<root level="info">
 		<appender-ref ref="STDOUT" />
 		<appender-ref ref="FILE" />
 	</root>
 
-	<logger name="com.logicladder" level="trace" additivity="false">
+	<logger name="com.logicladder" level="debug" additivity="false">
 		<appender-ref ref="STDOUT" />
 		<appender-ref ref="FILE" />
 	</logger>

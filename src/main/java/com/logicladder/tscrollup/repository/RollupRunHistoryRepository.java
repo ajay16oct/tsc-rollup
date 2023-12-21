@@ -9,6 +9,6 @@ public interface RollupRunHistoryRepository extends JpaRepository<RollupRunHisto
 
 	RollupRunHistory findFirstByRollupRunConfigOrderByLastRunAtDesc(RollupRunConfiguration rollupRunConfig);
 
-	RollupRunHistory findFirstByRollupRunConfig_IdOrderByLastRunAtDesc(int id);
+	RollupRunHistory findFirstByRollupRunConfig_IdOrderByLastRunAtDesc(Long id);
 
 }
