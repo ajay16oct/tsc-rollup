@@ -31,7 +31,7 @@ public class RollupConfigurationStd {
 	@JoinColumn(name = "parmeter_std_id", referencedColumnName = "id")
 	private ParameterStd paramStd;
 
-	@Column(name = "priority")
+	@Column(name = "order")
 	private int priority;
 
 	@Column(name = "interval_key")

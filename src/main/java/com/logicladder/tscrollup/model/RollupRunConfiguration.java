@@ -24,7 +24,7 @@ import lombok.Setter;
 public class RollupRunConfiguration {
 
 	@Id
-	@GeneratedValue(strategy = GenerationType.AUTO)
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
 	@Column(name = "org_id")
@@ -53,7 +53,7 @@ public class RollupRunConfiguration {
 	@Column(name = "rollup_interval_key")
 	private String rollupIntervalKey;
 
-	@Column(name = "order")
+	@Column(name = "process_order")
 	private int order;
 
 	@OneToOne

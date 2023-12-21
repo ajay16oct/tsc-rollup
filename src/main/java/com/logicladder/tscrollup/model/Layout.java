@@ -43,6 +43,6 @@ public class Layout {
 	private Long lastUpdatedBy;
 
 	@OneToMany
-	@JoinColumn(name = "entity_id", referencedColumnName = "id")
+	@JoinColumn(name = "layout_id", referencedColumnName = "id")
 	private List<Entities> entities;
 }

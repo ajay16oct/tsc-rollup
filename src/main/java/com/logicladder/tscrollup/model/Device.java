@@ -86,9 +86,6 @@ public class Device {
 
 	@Column(name = "created_by")
 	private Long createdBy;
-	
-	@Column(name = "first_Data_At")
-	private LocalDateTime firstDataAt;
 
 	@Column(name = "last_updated_by")
 	private Long lastUpdatedBy;

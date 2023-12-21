@@ -46,7 +46,7 @@ public class Entities {
 	private String entityType;
 
 	@OneToOne
-	@JoinColumn(name = "parent", referencedColumnName = "id")
+	@JoinColumn(name = "parent_id")
 	private Entities parent;
 	
 	@OneToMany(mappedBy = "parent")
@@ -62,7 +62,7 @@ public class Entities {
 	@Column(name = "status")
 	private String status;
 
-	@Column(name = "is_rollup_calculation")
-	private boolean isRollupCalculation;
+//	@Column(name = "is_rollup_calculation")
+//	private boolean isRollupCalculation;
 
 }

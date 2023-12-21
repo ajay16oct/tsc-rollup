@@ -25,6 +25,7 @@ public class TSDBService {
 
 	public ResponseEntity<String> postData(String data) {
 		logger.info("posting data to tsdb");
+		logger.info(data);
 		ResponseEntity<String> response = webClient.post().uri(tsdbURL).contentType(MediaType.APPLICATION_JSON)
 				.body(BodyInserters.fromValue(data.toString())).retrieve().toEntity(String.class).block();
 		logger.info("Repsonse from tsdb :{}", response);
