@@ -8,15 +8,17 @@ import lombok.Data;
 @Data
 @AllArgsConstructor
 
-public class EntityRollupHolder implements Comparable<EntityRollupHolder> {
+public class EntityRollupHolderDTO implements Comparable<EntityRollupHolderDTO> {
 
 	private Entities entity;
 	private boolean isRollupRequired;
 	private int order;
 	private boolean isRollupFromDevice;
+	private boolean isSource;
+	private boolean isLoad;
 
 	@Override
-	public int compareTo(EntityRollupHolder o) {
+	public int compareTo(EntityRollupHolderDTO o) {
 		return Integer.compare(order, o.getOrder());
 
 	}
