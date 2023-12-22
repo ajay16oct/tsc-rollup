@@ -22,8 +22,8 @@ public class TSDBFactory {
 
 	Logger logger = LoggerFactory.getLogger(TSDBFactory.class);
 
-	public static String generateTSDBMetric(Long orgId, String paramLabel, String intervalKey, String shiftKey) {
-		String rollupMetric = Constants.ROLLUP_HEADER + orgId + "." + paramLabel + ".v1.rollup." + intervalKey;
+	public static String generateTSDBMetric(Long orgId, String paramKey, String intervalKey, String shiftKey) {
+		String rollupMetric = Constants.ROLLUP_HEADER + orgId + "." + paramKey + ".rollup.v1." + intervalKey;
 		if (shiftKey != null) {
 			rollupMetric = rollupMetric.concat("." + shiftKey);
 		}
@@ -52,7 +52,7 @@ public class TSDBFactory {
 					logger.debug("Response code from db: {}", response.getStatusCodeValue());
 					return true;
 				} else {
-					logger.error("Failed to persist data to tsdb. Response: {}", response);
+					logger.error("Failed to persist data to tsdb response received: {}", response);
 				}
 			} catch (Exception e) {
 				logger.error("Error persisting data (Retrying).", e);

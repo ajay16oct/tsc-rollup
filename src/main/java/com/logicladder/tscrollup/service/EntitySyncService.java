@@ -53,9 +53,9 @@ public class EntitySyncService {
 //	@Scheduled(cron = "${cron_value_entity_sync}")
 	public void syncEntitiesRollupRunConfiguration() {
 		List<RollupConfigurationStd> rollupConfigsStd = rollupConfigStdRepo.findAllByStatus(Constants.ACTIVE_STATUS);
-		logger.info("Active configurations found : " + rollupConfigsStd.size());
+		logger.debug("Active configurations found : " + rollupConfigsStd.size());
 		List<Layout> layouts = layoutRepo.findAllByStatus(Constants.ACTIVE_STATUS);
-		logger.info("Number of Active Layouts Found : " + layouts.size());
+		logger.debug("Number of Active Layouts Found : " + layouts.size());
 		if (layouts != null) {
 			for (Layout layout : layouts) {
 				List<Entities> entities = layout.getEntities();
@@ -76,7 +76,6 @@ public class EntitySyncService {
 		Map<Long, Entities> leafMap = entities.stream().collect(Collectors.toMap(Entities::getId, Function.identity()));
 
 		for (Entities entity : entities) {
-			logger.info("Checking pre-process rollup for entity id : " + entity.getId());
 			if (entity.getParent() == null) {
 				leafMap.remove(entity.getId());
 				continue;
@@ -85,6 +84,8 @@ public class EntitySyncService {
 		}
 		Map<Long, EntityRollupHolderDTO> entityHolderMap = new HashMap<>();
 		for (Entities leafEntity : leafMap.values()) {
+			logger.info("Checking pre-process rollup for leaf entity id : " + leafEntity.getId());
+
 			preProcessLayoutEntities(leafEntity, 1, false, false, false, false, rollupConfigStd.getParamStd().getId(),
 					entityHolderMap);
 		}
@@ -141,14 +142,6 @@ public class EntitySyncService {
 
 		isRollupFromDevice = rollupParameterExistsInEntity(entity.getId(), rollupConfigStdParamId);
 
-		if (isRollupFromDevice) {
-
-			Map<String, Boolean> sourceLoadMap = getSourceOrLoad(entity);
-
-			isSource = sourceLoadMap.get(Constants.SOURCE);
-			isLoad = sourceLoadMap.get(Constants.LOAD);
-		}
-
 		EntityRollupHolderDTO entityRollupHolder = entityHolderMap.get(entity.getId());
 
 		if (isRollupFromDevice || isRollupRequired) {
@@ -156,7 +149,21 @@ public class EntitySyncService {
 				isRollupRequired = true;
 			}
 
+			if (isRollupFromDevice) {
+
+				Map<String, Boolean> sourceLoadMap = getSourceOrLoad(entity);
+
+				if (sourceLoadMap.containsKey(Constants.SOURCE)) {
+					isSource = sourceLoadMap.get(Constants.SOURCE);
+				}
+				if (sourceLoadMap.containsKey(Constants.LOAD)) {
+					isLoad = sourceLoadMap.get(Constants.LOAD);
+				}
+
+			}
+
 			if (entityRollupHolder == null) {
+
 				entityRollupHolder = new EntityRollupHolderDTO(entity, isRollupRequired, order, isRollupFromDevice,
 						isSource, isLoad);
 				entityHolderMap.put(entity.getId(), entityRollupHolder);
@@ -200,10 +207,12 @@ public class EntitySyncService {
 				for (EntityDeviceMappingProperties deviceMappedProperty : deviceMappedProperties) {
 					if (deviceMappedProperty.getKey().equalsIgnoreCase(Constants.SOURCE_OR_LOAD)) {
 						if (deviceMappedProperty.getValue().equalsIgnoreCase(Constants.SOURCE) && !foundSource) {
-							sourceLoadMap.put(deviceMappedProperty.getValue(), true);
+							sourceLoadMap.put(Constants.SOURCE, true);
 							foundSource = true;
-						} else if (deviceMappedProperty.getValue().equalsIgnoreCase(Constants.LOAD) && !foundLoad) {
-							sourceLoadMap.put(deviceMappedProperty.getValue(), true);
+						}
+
+						if (deviceMappedProperty.getValue().equalsIgnoreCase(Constants.LOAD) && !foundLoad) {
+							sourceLoadMap.put(Constants.LOAD, true);
 							foundLoad = true;
 						}
 					}
@@ -223,14 +232,11 @@ public class EntitySyncService {
 		JSONObject jsonObject = new JSONObject();
 		JSONObject tags = new JSONObject();
 
-		jsonObject.put("stdParam", rollupRunConfiguration.getParameterStd().getParamKey());
+		jsonObject.put("stdParam", rollupRunConfiguration.getParameterStd().getParamMetric());
 		jsonObject.put("timestamp", LocalTime.now());
 		jsonObject.put("data", 0);
 
-		tags.put("orgId", -1);
 		tags.put("entityId", -1);
-
-		jsonObject.put("metric", rollupMetric);
 
 		jsonObject.put("metric", rollupMetric);
 		jsonObject.put("tags", tags);
@@ -239,9 +245,9 @@ public class EntitySyncService {
 		boolean persistToTSDB = tsdbFactory.persistDataToTSDB(jsonArray);
 
 		if (persistToTSDB) {
-			logger.info("Metric Created for TSDB : " + rollupMetric);
+			logger.info("Metric Created for TSDB : " + jsonArray);
 		} else {
-			logger.error("Error Creating metric on TSDB : " + rollupMetric);
+			logger.error("Error Creating metric on TSDB : " + jsonArray);
 		}
 	}
 
