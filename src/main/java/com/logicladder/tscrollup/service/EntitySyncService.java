@@ -99,7 +99,7 @@ public class EntitySyncService {
 		for (EntityRollupHolderDTO entityHolder : entityHolderList) {
 			RollupRunConfiguration rollupRunConfiguration = new RollupRunConfiguration();
 			String rollupSource = getRollupSource(entityHolder, rollupConfigStd);
-
+//TODO
 			if (entityHolder.isSource()) {
 				rollupRunConfiguration = createRollupRunConfiguration(entityHolder, rollupConfigStd, Constants.SOURCE,
 						rollupSource);
@@ -171,16 +171,22 @@ public class EntitySyncService {
 			} else {
 				if (order > entityRollupHolder.getOrder()) {
 					entityRollupHolder.setOrder(order);
+					logger.debug("Updating Order for entity ID : " + entityRollupHolder.getEntity().getId());
 				}
 				if (!entityRollupHolder.isRollupRequired()) {
 					entityRollupHolder.setRollupRequired(isRollupRequired);
+					logger.debug("Updating rollupRequired for entity ID : " + entityRollupHolder.getEntity().getId());
 				}
 				if (!entityRollupHolder.isLoad()) {
 					entityRollupHolder.setLoad(isLoad);
+					logger.debug("Updating is Load meter available for entity ID : "
+							+ entityRollupHolder.getEntity().getId());
 				}
 
 				if (!entityRollupHolder.isSource()) {
 					entityRollupHolder.setSource(isSource);
+					logger.debug("Updating is source meter available for entity ID : "
+							+ entityRollupHolder.getEntity().getId());
 				}
 			}
 		}
@@ -205,7 +211,9 @@ public class EntitySyncService {
 				List<EntityDeviceMappingProperties> deviceMappedProperties = entityRollupDeviceMapping.getProperties();
 
 				for (EntityDeviceMappingProperties deviceMappedProperty : deviceMappedProperties) {
+
 					if (deviceMappedProperty.getKey().equalsIgnoreCase(Constants.SOURCE_OR_LOAD)) {
+
 						if (deviceMappedProperty.getValue().equalsIgnoreCase(Constants.SOURCE) && !foundSource) {
 							sourceLoadMap.put(Constants.SOURCE, true);
 							foundSource = true;
@@ -282,6 +290,7 @@ public class EntitySyncService {
 		rollupRunConfiguration.setRollupSrc(rollupSource);
 		rollupRunConfiguration.setSourceLoad(sourceOrLoad);
 		rollupRunConfiguration.setStatus(Constants.ACTIVE_STATUS);
+		rollupRunConfiguration.setRollupEntityDeviceMap(null);
 		if (rollupConfigStd.getIntervalKey().equalsIgnoreCase(Constants.SHIFT)) {
 			rollupRunConfiguration.setShiftData(rollupRunConfiguration.getShiftData());
 		}

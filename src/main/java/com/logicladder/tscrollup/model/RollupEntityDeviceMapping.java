@@ -4,9 +4,11 @@ import java.time.LocalDateTime;
 
 import javax.persistence.Column;
 import javax.persistence.Entity;
+import javax.persistence.FetchType;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
+import javax.persistence.ManyToOne;
 import javax.persistence.Table;
 
 import lombok.AllArgsConstructor;
@@ -24,15 +26,15 @@ import lombok.Setter;
 public class RollupEntityDeviceMapping {
 
 	@Id
-	@GeneratedValue(strategy = GenerationType.AUTO)
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
-	@Column(name = "rollup_run_configuration_id")
-	private Long rollupConfigId;
-	
+	@ManyToOne(fetch = FetchType.EAGER)
+	private RollupRunConfiguration rollupConfig;
+
 	@Column(name = "device_id")
 	private Long deviceId;
-	
+
 	@Column(name = "device_Last_Data_At")
 	private LocalDateTime deviceParamLastDataAt;
 

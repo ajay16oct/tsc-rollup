@@ -4,7 +4,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.ResponseEntity.BodyBuilder;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -15,7 +14,7 @@ import com.logicladder.tscrollup.service.RollupDataService;
 
 @RestController
 @CrossOrigin
-
+// Only Added to test the Rollup Application
 public class RollupController {
 
 	@Autowired
@@ -34,17 +33,18 @@ public class RollupController {
 	}
 
 	@PostMapping("/rollup/{rollupConfigId}/data")
-	public BodyBuilder processRollupConfigData(@PathVariable("rollupConfigId") Long configId) {
+	public ResponseEntity<?> processRollupConfigData(@PathVariable("rollupConfigId") Long configId) {
 		logger.info("API request received to process rollup for config ID : " + configId);
 		rollupDataService.processEntityData(configId);
-		return ResponseEntity.ok();
+		return ResponseEntity.ok(true);
 	}
 
 	@PostMapping("/rollup/process/data")
-	public BodyBuilder startRollupDataService() {
+	public ResponseEntity<?> startRollupDataService() {
 		logger.info("API request received to start rollup data service");
 		rollupDataService.startRollupDataService();
-		return ResponseEntity.ok();
+		return ResponseEntity.ok(true);
 
 	}
+
 }

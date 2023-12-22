@@ -10,8 +10,6 @@ import com.logicladder.tscrollup.model.RollupRunConfiguration;
 
 public interface RollupRunConfigurationRepository extends JpaRepository<RollupRunConfiguration, Long> {
 
-	List<RollupRunConfiguration> findAllByStatus(String activeStatus);
-
 	@Cacheable("rollupRunConfiguration")
 	List<RollupRunConfiguration> findByStatusOrderByOrderDesc(String activeStatus);
 
@@ -29,5 +27,7 @@ public interface RollupRunConfigurationRepository extends JpaRepository<RollupRu
 
 	List<RollupRunConfiguration> findByEntityIdAndStatusAndRollupIntervalKey(Long id, String activeStatus,
 			String intervalKey);
+
+	List<RollupRunConfiguration> findByRollupSourceAndStatus(String rollupSrcDevice, String activeStatus);
 
 }
