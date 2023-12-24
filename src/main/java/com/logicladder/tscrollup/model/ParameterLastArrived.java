@@ -7,6 +7,8 @@ import javax.persistence.Entity;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
+import javax.persistence.JoinColumn;
+import javax.persistence.OneToOne;
 import javax.persistence.Table;
 
 import lombok.AllArgsConstructor;
@@ -29,8 +31,9 @@ public class ParameterLastArrived {
 	@Column(name = "device_id")
 	private Long deviceId;
 
-	@Column(name = "device_param_info_id")
-	private Long deviceParamInfoId;
+	@OneToOne
+	@JoinColumn(name = "device_param_info_id", referencedColumnName = "id")
+	private DeviceParameterInfo deviceParameterInfo;
 
 	@Column(name = "last_arrived_at")
 	private LocalDateTime lastArrivedAt;

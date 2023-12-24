@@ -44,6 +44,9 @@ public class DeviceParameterInfo {
 	@JoinColumn(name = "parameter_std_id", referencedColumnName = "id")
 	private ParameterStd parameterStd;
 
+	@OneToOne(mappedBy = "deviceParameterInfo")
+	private ParameterLastArrived parameterLastArrived;
+
 	@Column(name = "reset_value")
 	private Double resetValue;
 
@@ -58,6 +61,9 @@ public class DeviceParameterInfo {
 
 	@Column(name = "status")
 	private String status;
+	
+	@Column(name = "creation_date")
+	private LocalDateTime creationDate;
 
 	@Column(name = "created_by")
 	private Long createdBy;

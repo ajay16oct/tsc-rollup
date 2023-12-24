@@ -1,6 +1,6 @@
 package com.logicladder.tscrollup.model;
 
-import java.util.Set;
+import java.util.List;
 
 import javax.persistence.CascadeType;
 import javax.persistence.Column;
@@ -54,14 +54,17 @@ public class RollupRunConfiguration {
 	@Column(name = "rollup_Source")
 	private String rollupSrc;
 
+	@Column(name = "interval_key")
+	private String intervalKey;
+
 	@Column(name = "rollup_interval_key")
 	private String rollupIntervalKey;
 
+	@Column(name = "parent_entity_id")
+	private Long parentEntityId;
+
 	@Column(name = "process_order")
 	private int order;
-	
-	@OneToMany (mappedBy = "rollup_run_configuration", cascade = CascadeType.ALL)
-	private Set<RollupEntityDeviceMapping> rollupEntityDeviceMap;
 
 	@OneToOne
 	@JoinColumn(name = "shift_data_id", referencedColumnName = "id")
@@ -69,5 +72,11 @@ public class RollupRunConfiguration {
 
 	@Column(name = "status")
 	private String status;
+
+	@OneToMany(mappedBy = "rollupRunConfig", cascade = CascadeType.ALL, orphanRemoval = true)
+	private List<RollupRunHistory> rollupRunHistory;
+
+	@OneToMany(mappedBy = "rollupRunConfiguration", cascade = CascadeType.ALL, orphanRemoval = true)
+	private List<RollupDeviceRunHistory> rollupDeviceRunHistory;
 
 }

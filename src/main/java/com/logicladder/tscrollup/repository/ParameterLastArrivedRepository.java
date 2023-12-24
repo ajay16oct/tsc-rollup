@@ -6,8 +6,8 @@ import com.logicladder.tscrollup.model.ParameterLastArrived;
 
 public interface ParameterLastArrivedRepository extends JpaRepository<ParameterLastArrived, Long> {
 
-	ParameterLastArrived findByDeviceIdAndDeviceParamInfoId(Long deviceId, Long deviceParamInfoId);
-
-	ParameterLastArrived findByDeviceParamInfoId(Long id);
+//	ParameterLastArrived findByDeviceIdAndDeviceParamInfo(Long deviceId, Long deviceParamInfoId);
+//
+//	ParameterLastArrived findByDeviceParamInfo(Long id);
 
 }
