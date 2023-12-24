@@ -31,12 +31,9 @@ public class RollupConfigurationStd {
 	@JoinColumn(name = "parmeter_std_id", referencedColumnName = "id")
 	private ParameterStd paramStd;
 
-	@Column(name = "process_order")
-	private int priority;
-
 	@Column(name = "interval_key")
 	private String intervalKey;
-	
+
 	@Column(name = "rollup_interval_key")
 	private String rollupIntervalKey;
 

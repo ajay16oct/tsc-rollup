@@ -3,10 +3,8 @@ package com.logicladder.tscrollup.service;
 import java.time.LocalTime;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -18,7 +16,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.logicladder.tscrollup.DTO.EntityRollupHolderDTO;
-import com.logicladder.tscrollup.model.Device;
 import com.logicladder.tscrollup.model.DeviceParameterInfo;
 import com.logicladder.tscrollup.model.Entities;
 import com.logicladder.tscrollup.model.EntityDeviceMapping;
@@ -135,11 +132,7 @@ public class EntitySyncService {
 			boolean isRollupFromDevice, boolean isSource, boolean isLoad, Long rollupConfigStdParamId,
 			Map<Long, EntityRollupHolderDTO> entityHolderMap) {
 
-		Set<Device> deviceList = getDeviceSetForEntity(entity.getId(), rollupConfigStdParamId);
-		if (deviceList != null) {
-			isRollupFromDevice = true;
-
-		}
+		isRollupFromDevice = rollupParameterExistsInEntity(entity.getId(), rollupConfigStdParamId);
 
 		EntityRollupHolderDTO entityRollupHolder = entityHolderMap.get(entity.getId());
 
@@ -258,19 +251,18 @@ public class EntitySyncService {
 		}
 	}
 
-	private Set<Device> getDeviceSetForEntity(Long entityId, Long rollupParamStdId) {
+	private boolean rollupParameterExistsInEntity(Long entityId, Long rollupParamStdId) {
 		List<EntityDeviceMapping> attachedDeviceList = entityDeviceMappingRepository
 				.findByEntities_IdAndPropertiesIsNotEmpty(entityId);
-		Set<Device> deviceSet = new HashSet<>();
 		for (EntityDeviceMapping attachedDevice : attachedDeviceList) {
 			List<DeviceParameterInfo> deviceParams = attachedDevice.getDevice().getDeviceParameterList();
 
 			if (deviceParams.stream()
 					.anyMatch(deviceParam -> deviceParam.getParameterStd().getId().equals(rollupParamStdId))) {
-				deviceSet.add(attachedDevice.getDevice());
+				return true;
 			}
 		}
-		return deviceSet;
+		return false;
 
 	}
 
