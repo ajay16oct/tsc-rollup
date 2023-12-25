@@ -3,11 +3,10 @@ package com.logicladder.tscrollup.model;
 import java.time.LocalDateTime;
 
 import javax.persistence.Column;
+import javax.persistence.EmbeddedId;
 import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.GenerationType;
-import javax.persistence.Id;
 import javax.persistence.JoinColumn;
+import javax.persistence.MapsId;
 import javax.persistence.OneToOne;
 import javax.persistence.Table;
 
@@ -24,16 +23,14 @@ import lombok.Setter;
 @Table(name = "parameter_last_arrived")
 public class ParameterLastArrived {
 
-	@Id
-	@GeneratedValue(strategy = GenerationType.AUTO)
-	private Long id;
+	@EmbeddedId
+	ParameterLastArrivedPK parameterLastArrivedPK;
+	
 
-	@Column(name = "device_id")
-	private Long deviceId;
-
-	@OneToOne
-	@JoinColumn(name = "device_param_info_id", referencedColumnName = "id")
-	private DeviceParameterInfo deviceParameterInfo;
+    @OneToOne
+    @MapsId("device_id")
+    @JoinColumn(name = "device_id")
+    private DeviceParameterInfo deviceParameterInfo;
 
 	@Column(name = "last_arrived_at")
 	private LocalDateTime lastArrivedAt;

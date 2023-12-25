@@ -1,10 +1,12 @@
 package com.logicladder.tscrollup.model;
 
 import java.time.LocalDateTime;
-import java.util.List;
+import java.util.Set;
 
+import javax.persistence.CascadeType;
 import javax.persistence.Column;
 import javax.persistence.Entity;
+import javax.persistence.FetchType;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
@@ -29,7 +31,6 @@ import lombok.Setter;
 @Entity
 @Table(name = "device")
 public class Device {
-
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -90,7 +91,7 @@ public class Device {
 	@Column(name = "last_updated_by")
 	private Long lastUpdatedBy;
 
-	@OneToMany(mappedBy = "device")
-	@Where(clause = "status = 'ACTIVE'")
-	private List<DeviceParameterInfo> deviceParameterList;
+	@OneToMany(mappedBy = "device", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
+	@Where(clause = "is_deleted != true")
+	private Set<DeviceParameterInfo> deviceParameterList;
 }

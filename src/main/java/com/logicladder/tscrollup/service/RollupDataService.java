@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.json.JSONArray;
@@ -155,7 +156,7 @@ public class RollupDataService {
 						.findByEntities_IdAndPropertiesIsNotEmpty(rollupRunConfig.getEntityId());
 
 				for (EntityDeviceMapping entityDeviceMapping : entityDeviceMappingList) {
-					List<DeviceParameterInfo> deviceParameterList = entityDeviceMapping.getDevice()
+					Set<DeviceParameterInfo> deviceParameterList = entityDeviceMapping.getDevice()
 							.getDeviceParameterList();
 					for (DeviceParameterInfo deviceParameter : deviceParameterList) {
 						if (deviceParameter.getParameterStd().getId() == rollupRunConfig.getParameterStd().getId()
@@ -182,7 +183,7 @@ public class RollupDataService {
 				List<RollupDeviceRunHistory> rollupDeviceRunHistoryList = new ArrayList<>();
 
 				for (RollupDeviceRunHistory deviceRunHistory : deviceRunHistoryList) {
-					List<DeviceParameterInfo> deviceParameterList = deviceRunHistory.getDevice()
+					Set<DeviceParameterInfo> deviceParameterList = deviceRunHistory.getDevice()
 							.getDeviceParameterList();
 					for (DeviceParameterInfo deviceParameter : deviceParameterList) {
 						if (deviceParameter.getParameterStd().getId() == rollupRunConfig.getParameterStd().getId()
@@ -292,7 +293,7 @@ public class RollupDataService {
 			if (!rollupDeviceRunHistoryList.isEmpty()) {
 
 				for (RollupDeviceRunHistory rollupDeviceRunHistory : rollupDeviceRunHistoryList) {
-					List<DeviceParameterInfo> deviceParameterList = rollupDeviceRunHistory.getDevice()
+					Set<DeviceParameterInfo> deviceParameterList = rollupDeviceRunHistory.getDevice()
 							.getDeviceParameterList();
 
 					for (DeviceParameterInfo deviceParameter : deviceParameterList) {

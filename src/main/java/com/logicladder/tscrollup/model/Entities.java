@@ -48,7 +48,7 @@ public class Entities {
 	@OneToOne
 	@JoinColumn(name = "parent_id")
 	private Entities parent;
-	
+
 	@OneToMany(mappedBy = "parent")
 	@Where(clause = "is_deleted != true")
 	private List<Entities> children = new ArrayList<>();
@@ -61,8 +61,5 @@ public class Entities {
 
 	@Column(name = "status")
 	private String status;
-
-//	@Column(name = "is_rollup_calculation")
-//	private boolean isRollupCalculation;
 
 }

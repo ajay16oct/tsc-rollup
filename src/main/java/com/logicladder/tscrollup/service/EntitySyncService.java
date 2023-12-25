@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -97,7 +98,6 @@ public class EntitySyncService {
 		Collections.sort(entityHolderList);
 
 		for (EntityRollupHolderDTO entityHolder : entityHolderList) {
-			RollupRunConfiguration rollupRunConfiguration = new RollupRunConfiguration();
 			String rollupSource = getRollupSource(entityHolder, rollupConfigStd);
 //			TODO	
 //			To Handle Non LoadOrSourceMethod
@@ -109,8 +109,6 @@ public class EntitySyncService {
 			if (entityHolder.isLoad()) {
 				createRollupRunConfiguration(entityHolder, rollupConfigStd, Constants.LOAD, rollupSource);
 			}
-
-			createAndPostTSDBMetric(rollupRunConfiguration);
 
 		}
 	}
@@ -255,7 +253,7 @@ public class EntitySyncService {
 		List<EntityDeviceMapping> attachedDeviceList = entityDeviceMappingRepository
 				.findByEntities_IdAndPropertiesIsNotEmpty(entityId);
 		for (EntityDeviceMapping attachedDevice : attachedDeviceList) {
-			List<DeviceParameterInfo> deviceParams = attachedDevice.getDevice().getDeviceParameterList();
+			Set<DeviceParameterInfo> deviceParams = attachedDevice.getDevice().getDeviceParameterList();
 
 			if (deviceParams.stream()
 					.anyMatch(deviceParam -> deviceParam.getParameterStd().getId().equals(rollupParamStdId))) {
@@ -278,20 +276,27 @@ public class EntitySyncService {
 		rollupRunConfiguration.setParameterStd(rollupConfigStd.getParamStd());
 		rollupRunConfiguration.setRollupIntervalKey(rollupConfigStd.getRollupIntervalKey());
 		rollupRunConfiguration.setIntervalKey(rollupConfigStd.getIntervalKey());
-		rollupRunConfiguration.setParentEntityId(entityHolder.getEntity().getParent().getId());
+
+		Long parentEntityId = null;
+		if (entityHolder.getEntity().getParent() != null) {
+			parentEntityId = entityHolder.getEntity().getParent().getId();
+		}
+		rollupRunConfiguration.setParentEntityId(parentEntityId);
+
 		rollupRunConfiguration.setOrder(entityHolder.getOrder());
 		rollupRunConfiguration.setRollupSrc(rollupSource);
 		rollupRunConfiguration.setSourceLoad(sourceOrLoad);
 		rollupRunConfiguration.setStatus(Constants.ACTIVE_STATUS);
+
 		if (rollupConfigStd.getIntervalKey().equalsIgnoreCase(Constants.SHIFT)) {
 			rollupRunConfiguration.setShiftData(rollupRunConfiguration.getShiftData());
 		}
 
 		if (checkRollupRunConfigurationExists(rollupRunConfiguration)) {
-			logger.info("Inserting new Rollup Config for entity ID : " + rollupRunConfiguration.getEntityId());
+			logger.info("Inserting new Rollup Config for entity ID: " + rollupRunConfiguration.getEntityId());
 			rollupRunConfigurationRepository.save(rollupRunConfiguration);
+			createAndPostTSDBMetric(rollupRunConfiguration);
 		}
-
 	}
 
 	private boolean checkRollupRunConfigurationExists(RollupRunConfiguration rollupRunConfiguration) {
