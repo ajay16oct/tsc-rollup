@@ -54,7 +54,7 @@ public class Entities {
 	private List<Entities> children = new ArrayList<>();
 
 	@Column(name = "layout_id")
-	private int layoutId;
+	private Long layoutId;
 
 	@Column(name = "is_deleted")
 	private Boolean isDeleted;

@@ -24,7 +24,7 @@ public class RollupEntityDataRequestDTO {
 	private String interval;
 
 	@JsonProperty("layoutId")
-	private int layoutId;
+	private Long layoutId;
 
 	@JsonProperty("entityId")
 	private Long entityId;

@@ -38,7 +38,7 @@ public class RollupRunConfiguration {
 	private Long entityId;
 
 	@Column(name = "layout_id")
-	private int layoutId;
+	private Long layoutId;
 
 	@OneToOne
 	@JoinColumn(name = "rollup_configuration_std_id", referencedColumnName = "id")

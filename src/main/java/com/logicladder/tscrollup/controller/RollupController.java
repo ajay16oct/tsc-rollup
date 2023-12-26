@@ -32,10 +32,10 @@ public class RollupController {
 		return ResponseEntity.ok(true);
 	}
 
-	@PostMapping("/rollup/{rollupConfigId}/data")
-	public ResponseEntity<?> processRollupConfigData(@PathVariable("rollupConfigId") Long configId) {
-		logger.info("API request received to process rollup for config ID : " + configId);
-		rollupDataService.processEntityData(configId);
+	@PostMapping("/rollup/{layoutID}/data")
+	public ResponseEntity<?> processRollupConfigData(@PathVariable("layoutID") Long layoutID) {
+		logger.info("API request received to process rollup for config ID : " + layoutID);
+		rollupDataService.processEntityData(layoutID);
 		return ResponseEntity.ok(true);
 	}
 

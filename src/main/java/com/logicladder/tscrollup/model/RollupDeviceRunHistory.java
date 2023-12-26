@@ -31,7 +31,7 @@ public class RollupDeviceRunHistory {
 	private Long id;
 
 	@ManyToOne
-	@JoinColumn(name = "rollup_run_config_id")
+	@JoinColumn(name = "rollup_run_configuration_id")
 	private RollupRunConfiguration rollupRunConfiguration;
 
 	@OneToOne

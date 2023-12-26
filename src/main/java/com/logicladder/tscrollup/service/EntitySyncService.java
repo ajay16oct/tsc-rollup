@@ -99,6 +99,8 @@ public class EntitySyncService {
 
 		for (EntityRollupHolderDTO entityHolder : entityHolderList) {
 			String rollupSource = getRollupSource(entityHolder, rollupConfigStd);
+
+			logger.info("Processing entity : " + entityHolder.getEntity().getId() + " as " + rollupSource);
 //			TODO	
 //			To Handle Non LoadOrSourceMethod
 			if (entityHolder.isSource()) {
@@ -252,6 +254,7 @@ public class EntitySyncService {
 	private boolean rollupParameterExistsInEntity(Long entityId, Long rollupParamStdId) {
 		List<EntityDeviceMapping> attachedDeviceList = entityDeviceMappingRepository
 				.findByEntities_IdAndPropertiesIsNotEmpty(entityId);
+		logger.info("Devices found on entity ID : " + entityId + " with size :  " + attachedDeviceList.size());
 		for (EntityDeviceMapping attachedDevice : attachedDeviceList) {
 			Set<DeviceParameterInfo> deviceParams = attachedDevice.getDevice().getDeviceParameterList();
 
@@ -294,8 +297,12 @@ public class EntitySyncService {
 
 		if (checkRollupRunConfigurationExists(rollupRunConfiguration)) {
 			logger.info("Inserting new Rollup Config for entity ID: " + rollupRunConfiguration.getEntityId());
+			logger.info("Inserting Rollup Run Configuration with values : {}" + rollupRunConfiguration.toString());
 			rollupRunConfigurationRepository.save(rollupRunConfiguration);
 			createAndPostTSDBMetric(rollupRunConfiguration);
+		} else {
+			logger.info("Skipping to add rollup Run Config as it exists for entity ID : "
+					+ rollupRunConfiguration.getEntityId());
 		}
 	}
 
