@@ -35,14 +35,14 @@ public class RollupRunHistory {
 	@JoinColumn(name = "rollup_run_config_id")
 	private RollupRunConfiguration rollupRunConfig;
 
-	@Column(name = "last_rollup_run_at")
-	private LocalDateTime lastRunAt;
+	@Column(name = "rollup_run_at")
+	private LocalDateTime RunAt;
 
-	@Column(name = "last_generated_upto")
-	private LocalDateTime lastGeneratedUpto;
+	@Column(name = "generated_upto")
+	private LocalDateTime GeneratedUpto;
 
-	@Column(name = "last_generated_from")
-	private LocalDateTime lastGeneratedFrom;
+	@Column(name = "generated_from")
+	private LocalDateTime GeneratedFrom;
 
 	@Column(name = "status")
 	private String status;
