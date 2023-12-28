@@ -62,4 +62,7 @@ public class Entities {
 	@Column(name = "status")
 	private String status;
 
+	@OneToOne(mappedBy = "rootOrgId")
+	private OrganizationView organization;
+
 }

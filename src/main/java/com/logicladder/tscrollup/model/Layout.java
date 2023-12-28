@@ -17,32 +17,31 @@ import lombok.Setter;
 @Table(name = "layout")
 @javax.persistence.Entity
 
-
-
 public class Layout {
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
-	
+
 	private Long rootOrgId;
-	
+
 	private Long orgId;
-	
+
 	private String name;
-	
+
 	private String description;
-	
+
 	private short isDefault;
-	
+
 	private Boolean isDeleted;
-	
+
 	private String status;
-	
+
 	private Long createdBy;
-	
+
 	private Long lastUpdatedBy;
 
 	@OneToMany
 	@JoinColumn(name = "layout_id", referencedColumnName = "id")
 	private List<Entities> entities;
+
 }

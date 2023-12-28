@@ -69,6 +69,10 @@ public class RollupRunConfiguration {
 	@OneToOne
 	@JoinColumn(name = "shift_data_id", referencedColumnName = "id")
 	private ShiftData shiftData;
+	
+	@OneToOne
+	@JoinColumn(name = "time_zone_id", referencedColumnName = "id")
+	private TimezoneView timezone;
 
 	@Column(name = "status")
 	private String status;

@@ -1,8 +1,6 @@
 package com.logicladder.tscrollup.service;
 
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -42,6 +40,7 @@ import com.logicladder.tscrollup.repository.RollupDeviceRunHistoryRepository;
 import com.logicladder.tscrollup.repository.RollupRunConfigurationRepository;
 import com.logicladder.tscrollup.repository.RollupRunHistoryRepository;
 import com.logicladder.tscrollup.util.Constants;
+import com.logicladder.tscrollup.util.IsoDateTimeHandler;
 
 @Service
 @Component
@@ -53,9 +52,6 @@ public class RollupDataService {
 
 	@Value("${com.ll.dataURI}")
 	private String dataURI;
-
-//	@Value("${com.ll.dataServiceURL}")
-	//private String dataServiceURL;
 
 	public RollupDataService(WebClient webClient) {
 		this.webClient = webClient;
@@ -83,11 +79,15 @@ public class RollupDataService {
 	}
 
 	public void processEntityData(Long layuotID) {
+
 		logger.info("Starting rollup Service");
+
 		if (layuotID == null) {
+
 			List<RollupRunConfiguration> activeRollupConfigurationList = rollupRunConfigRepo
 					.findByStatusOrderByOrderAsc(Constants.ACTIVE_STATUS);
-			logger.debug("Toatl active rollup Configurations found : " + activeRollupConfigurationList.size());
+
+			logger.debug("Total active rollup Configurations found : " + activeRollupConfigurationList.size());
 
 			while (!activeRollupConfigurationList.isEmpty()) {
 				RollupRunConfiguration rollupRunConfig = activeRollupConfigurationList.get(0);
@@ -118,7 +118,9 @@ public class RollupDataService {
 	private void processrollupRunConfig(List<RollupRunConfiguration> rollupRunConfigList) {
 
 		logger.info("Calculating rollup for Layout ID : " + rollupRunConfigList.get(0).getLayoutId());
+
 		for (RollupRunConfiguration rollupRunConfig : rollupRunConfigList) {
+
 			logger.info("Calculating rollup for entity ID : " + rollupRunConfig.getEntityId());
 
 			RollupRunHistoryDTO rollupRunHistoryDTO = getStartAndEndTime(rollupRunConfig, rollupRunConfigList);
@@ -127,22 +129,52 @@ public class RollupDataService {
 					+ rollupRunHistoryDTO.getStartTime() + " and End Time is : " + rollupRunHistoryDTO.getEndTime());
 
 			RollupEntityDataRequestDTO rollupEntityRequest = prepareEntityRequestForRollup(rollupRunConfig,
-					String.valueOf(rollupRunHistoryDTO.getStartTime().toEpochSecond(ZoneOffset.UTC)),
-					String.valueOf(rollupRunHistoryDTO.getEndTime().toEpochSecond(ZoneOffset.UTC)));
+					rollupRunHistoryDTO.getStartTime(), rollupRunHistoryDTO.getEndTime());
+
 			List<RollupDataResponseDTO> dataResponse = getEntityDataForRollup(rollupEntityRequest);
 
 			JSONArray preparedDataForTSDB = prepareDataForPostingToTSDB(dataResponse, rollupRunConfig);
+
 			boolean persistToTSDB = tsdbFactory.persistDataToTSDB(preparedDataForTSDB);
+
 			if (persistToTSDB) {
 				logger.info("Rollup Data persited on TSDB for entityId" + rollupRunConfig.getEntityId());
 				saveRollupRunHistory(rollupRunConfig, rollupRunHistoryDTO.getStartTime(),
 						rollupRunHistoryDTO.getEndTime());
+				if (rollupRunConfig.getRollupSrc().equalsIgnoreCase(Constants.ROLLUP_SRC_DEVICE)) {
+					saveRollupDeviceRunHistory(rollupRunHistoryDTO);
+				}
 
 			} else {
 				logger.error("Error persisting Data on TSDB for entityId" + rollupRunConfig.getEntityId());
 			}
 
 		}
+	}
+
+	private void saveRollupDeviceRunHistory(RollupRunHistoryDTO rollupRunHistoryDTO) {
+		List<RollupDeviceRunHistoryDTO> rollupDeviceRunHistoryDTOList = rollupRunHistoryDTO.getRollupDeviceRunHistory();
+		List<RollupDeviceRunHistory> rollupDeviceRunHistoryList = new ArrayList<>();
+
+		if (!rollupDeviceRunHistoryDTOList.isEmpty()) {
+			for (RollupDeviceRunHistoryDTO rollupDeviceRunHistoryDTO : rollupDeviceRunHistoryDTOList) {
+				RollupDeviceRunHistory rollupDeviceRunHistory = new RollupDeviceRunHistory();
+
+				if (rollupDeviceRunHistoryDTO.getRollupDeviceRunHistoryId() != null) {
+					rollupDeviceRunHistory.setId(rollupDeviceRunHistoryDTO.getRollupDeviceRunHistoryId());
+					rollupDeviceRunHistory.setDevice(rollupDeviceRunHistoryDTO.getDevice());
+					rollupDeviceRunHistory.setRollupRunConfiguration(rollupRunHistoryDTO.getRollupRunConfiguration());
+					rollupDeviceRunHistory.setStatus(Constants.ACTIVE_STATUS);
+				}
+				rollupDeviceRunHistory.setLastGeneratedFrom(rollupDeviceRunHistoryDTO.getGeneratedFrom());
+				rollupDeviceRunHistory.setLastGeneratedUpto(rollupDeviceRunHistoryDTO.getGeneratedUpto());
+				rollupDeviceRunHistory.setLastDataAt(rollupDeviceRunHistoryDTO.getParameterLastDataAt());
+
+				rollupDeviceRunHistoryList.add(rollupDeviceRunHistory);
+			}
+			rollupDeviceRunHistoryRepo.saveAll(rollupDeviceRunHistoryList);
+		}
+
 	}
 
 	private RollupRunHistoryDTO getStartAndEndTime(RollupRunConfiguration rollupRunConfig,
@@ -177,8 +209,8 @@ public class RollupDataService {
 
 							rollupDeviceRunHistoryDTO.setDevice(entityDeviceMapping.getDevice());
 							rollupDeviceRunHistoryDTO.setParameterLastDataAt(deviceParameter.getCreationDate());
-							rollupDeviceRunHistoryDTO
-									.setGeneratedFrom(deviceParameter.getCreationDate().truncatedTo(ChronoUnit.HOURS));
+							rollupDeviceRunHistoryDTO.setGeneratedFrom(
+									truncateTime(deviceParameter.getCreationDate(), rollupRunConfig.getIntervalKey()));
 							rollupDeviceRunHistoryDTO
 									.setGeneratedUpto(deviceParameter.getParameterLastArrived().getLastArrivedAt());
 							rollupDeviceRunHistoryDTO.setRollupRunAt(LocalDateTime.now());
@@ -193,13 +225,11 @@ public class RollupDataService {
 						.min(rollupDeviceRunHistoryDTOList,
 								Comparator.comparing(RollupDeviceRunHistoryDTO::getParameterLastDataAt))
 						.getParameterLastDataAt();
-				endTime = Collections
-						.max(rollupDeviceRunHistoryDTOList,
-								Comparator.comparing(RollupDeviceRunHistoryDTO::getGeneratedUpto))
-						.getParameterLastDataAt();
+				endTime = Collections.max(rollupDeviceRunHistoryDTOList,
+						Comparator.comparing(RollupDeviceRunHistoryDTO::getGeneratedUpto)).getGeneratedUpto();
 
 				rollupRunHistoryDTO.setRollupRunAt(LocalDateTime.now());
-				rollupRunHistoryDTO.setStartTime(startTime);
+				rollupRunHistoryDTO.setStartTime(truncateTime(startTime, rollupRunConfig.getIntervalKey()));
 				rollupRunHistoryDTO.setEndTime(endTime);
 				rollupRunHistoryDTO.setRollupRunConfiguration(rollupRunConfig);
 				rollupRunHistoryDTO.setRollupDeviceRunHistory(rollupDeviceRunHistoryDTOList);
@@ -218,10 +248,11 @@ public class RollupDataService {
 							if (deviceParameter.getParameterLastArrived().getLastArrivedAt()
 									.isAfter(deviceRunHistory.getLastDataAt())) {
 								RollupDeviceRunHistoryDTO rollupDeviceRunHistoryDTO = new RollupDeviceRunHistoryDTO();
+								rollupDeviceRunHistoryDTO.setRollupDeviceRunHistoryId(deviceRunHistory.getId());
 								rollupDeviceRunHistoryDTO.setDevice(deviceRunHistory.getDevice());
 								rollupDeviceRunHistoryDTO.setParameterLastDataAt(deviceParameter.getCreationDate());
-								rollupDeviceRunHistoryDTO.setGeneratedFrom(
-										deviceParameter.getCreationDate().truncatedTo(ChronoUnit.HOURS));
+								rollupDeviceRunHistoryDTO.setGeneratedFrom(truncateTime(
+										deviceRunHistory.getLastGeneratedUpto(), rollupRunConfig.getIntervalKey()));
 								rollupDeviceRunHistoryDTO
 										.setGeneratedUpto(deviceParameter.getParameterLastArrived().getLastArrivedAt());
 								rollupDeviceRunHistoryDTO.setRollupRunAt(LocalDateTime.now());
@@ -243,7 +274,7 @@ public class RollupDataService {
 						.getParameterLastDataAt();
 
 				rollupRunHistoryDTO.setRollupRunAt(LocalDateTime.now());
-				rollupRunHistoryDTO.setStartTime(startTime);
+				rollupRunHistoryDTO.setStartTime(truncateTime(startTime, rollupRunConfig.getIntervalKey()));
 				rollupRunHistoryDTO.setEndTime(endTime);
 				rollupRunHistoryDTO.setRollupRunConfiguration(rollupRunConfig);
 				rollupRunHistoryDTO.setRollupDeviceRunHistory(rollupDeviceRunHistoryDTOList);
@@ -278,7 +309,7 @@ public class RollupDataService {
 						.getGeneratedUpto();
 
 				rollupRunHistoryDTO.setRollupRunAt(LocalDateTime.now());
-				rollupRunHistoryDTO.setStartTime(startTime);
+				rollupRunHistoryDTO.setStartTime(truncateTime(startTime, rollupRunConfig.getIntervalKey()));
 				rollupRunHistoryDTO.setEndTime(endTime);
 				rollupRunHistoryDTO.setRollupRunConfiguration(rollupRunConfig);
 
@@ -298,7 +329,7 @@ public class RollupDataService {
 						.getGeneratedUpto();
 
 				rollupRunHistoryDTO.setRollupRunAt(LocalDateTime.now());
-				rollupRunHistoryDTO.setStartTime(startTime);
+				rollupRunHistoryDTO.setStartTime(truncateTime(startTime, rollupRunConfig.getIntervalKey()));
 				rollupRunHistoryDTO.setEndTime(endTime);
 				rollupRunHistoryDTO.setRollupRunConfiguration(rollupRunConfig);
 
@@ -329,7 +360,7 @@ public class RollupDataService {
 						.getGeneratedUpto();
 
 				rollupRunHistoryDTO.setRollupRunAt(LocalDateTime.now());
-				rollupRunHistoryDTO.setStartTime(startTime);
+				rollupRunHistoryDTO.setStartTime(truncateTime(startTime, rollupRunConfig.getIntervalKey()));
 				rollupRunHistoryDTO.setEndTime(endTime);
 				rollupRunHistoryDTO.setRollupRunConfiguration(rollupRunConfig);
 
@@ -350,7 +381,7 @@ public class RollupDataService {
 						.getGeneratedUpto();
 
 				rollupRunHistoryDTO.setRollupRunAt(LocalDateTime.now());
-				rollupRunHistoryDTO.setStartTime(startTime);
+				rollupRunHistoryDTO.setStartTime(truncateTime(startTime, rollupRunConfig.getIntervalKey()));
 				rollupRunHistoryDTO.setEndTime(endTime);
 				rollupRunHistoryDTO.setRollupRunConfiguration(rollupRunConfig);
 
@@ -360,6 +391,24 @@ public class RollupDataService {
 		}
 
 		return null;
+	}
+
+	private LocalDateTime truncateTime(LocalDateTime time, String rollupInterval) {
+
+		if (rollupInterval.equalsIgnoreCase(Constants.HOUR_INTERVAL)) {
+			return time.withMinute(00).withSecond(00);
+
+		} else if (rollupInterval.equalsIgnoreCase(Constants.DAY_INTERVAL)) {
+			return time.withHour(00).withMinute(00).withSecond(00);
+
+		} else if (rollupInterval.equalsIgnoreCase(Constants.MONTH_INTERVAL)) {
+			return time.withDayOfMonth(1).withHour(00).withMinute(00).withSecond(00);
+
+		} else if (rollupInterval.equalsIgnoreCase(Constants.YEAR_INTERVAL)) {
+			return time.withMonth(1).withDayOfMonth(1).withHour(00).withMinute(00).withSecond(00);
+
+		}
+		return time;
 	}
 
 	private void saveRollupRunHistory(RollupRunConfiguration rollupRunConfig, LocalDateTime startTime,
@@ -376,7 +425,7 @@ public class RollupDataService {
 	}
 
 	private RollupEntityDataRequestDTO prepareEntityRequestForRollup(RollupRunConfiguration rollupRunConfig,
-			String startTime, String endTime) {
+			LocalDateTime startTime, LocalDateTime endTime) {
 
 		RollupEntityDataRequestDTO rollupEntityRequest = new RollupEntityDataRequestDTO();
 		RollupEntityParameterDataRequestDTO rollupParamRequest = new RollupEntityParameterDataRequestDTO();
@@ -384,7 +433,7 @@ public class RollupDataService {
 		rollupParamRequest.setAggregateMethod(rollupRunConfig.getRollupConfigStd().getAggr());
 		rollupParamRequest.setDsAgg(rollupRunConfig.getRollupConfigStd().getAggr());
 		rollupParamRequest.setSourceOrLoad(rollupRunConfig.getSourceLoad());
-		rollupParamRequest.setParameterName(rollupRunConfig.getParameterStd().getParamKey());
+		rollupParamRequest.setParameterName(rollupRunConfig.getParameterStd().getParamMetric());
 		rollupParamRequest.setSourceLoadType(Constants.ENTITY_GROUPING);
 
 		rollupEntityRequest.setParams(rollupParamRequest);
@@ -398,14 +447,26 @@ public class RollupDataService {
 		} else {
 			rollupEntityRequest.setShowImmediateChildOnly(false);
 		}
-		rollupEntityRequest.setStartTime(startTime);
-		rollupEntityRequest.setEndTime(endTime);
+		rollupEntityRequest.setStartTime(formatDateAndTime(startTime, rollupRunConfig.getTimezone().getRawOffset()));
+		rollupEntityRequest.setEndTime(formatDateAndTime(endTime, rollupRunConfig.getTimezone().getRawOffset()));
 
 		return rollupEntityRequest;
 
 	}
 
+	private String formatDateAndTime(LocalDateTime ldt, String offset) {
+
+		IsoDateTimeHandler dateTimeHandler = new IsoDateTimeHandler();
+
+		String ISOFormat = dateTimeHandler.convertToLocalDateTimeWithOffset(ldt, offset);
+
+		return ISOFormat;
+	}
+
 	private List<RollupDataResponseDTO> getEntityDataForRollup(RollupEntityDataRequestDTO rollupDatarequestdto) {
+
+		logger.info("Query generated to get value from Data-Service for entity ID : "
+				+ rollupDatarequestdto.getEntityId() + " is : {}", rollupDatarequestdto.toString());
 
 		String response = webClient.post().uri(dataURI).contentType(MediaType.APPLICATION_JSON)
 				.bodyValue(rollupDatarequestdto).retrieve().bodyToMono(String.class).block();

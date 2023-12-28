@@ -279,6 +279,7 @@ public class EntitySyncService {
 		rollupRunConfiguration.setParameterStd(rollupConfigStd.getParamStd());
 		rollupRunConfiguration.setRollupIntervalKey(rollupConfigStd.getRollupIntervalKey());
 		rollupRunConfiguration.setIntervalKey(rollupConfigStd.getIntervalKey());
+		rollupRunConfiguration.setTimezone(entityHolder.getEntity().getOrganization().getTimeZone());
 
 		Long parentEntityId = null;
 		if (entityHolder.getEntity().getParent() != null) {
