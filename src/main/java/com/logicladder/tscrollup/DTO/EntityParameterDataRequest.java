@@ -43,6 +43,9 @@ public class EntityParameterDataRequest {
 
 	@JsonProperty("rollUpDataSource")
 	private String rollUpDataSource;
+	
+	@JsonProperty("rollup_interval")
+	private String rollupInterval;
 
 	@JsonProperty("groupAll")
 	private Boolean groupAll;
