@@ -16,7 +16,7 @@ import lombok.ToString;
 @AllArgsConstructor
 @ToString
 
-public class RollupEntityParameterDataRequestDTO {
+public class RequestParameter {
 	
 	@JsonProperty("name")
 	@NotBlank(message = "Parameter name cannot be null")

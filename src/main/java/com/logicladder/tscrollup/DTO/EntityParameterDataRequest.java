@@ -1,5 +1,7 @@
 package com.logicladder.tscrollup.DTO;
 
+import java.util.List;
+
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotEmpty;
 
@@ -17,24 +19,24 @@ import lombok.ToString;
 @NoArgsConstructor
 @ToString
 
-public class RollupEntityDataRequestDTO {
+public class EntityParameterDataRequest {
 
-	@JsonProperty("rollup_interval")
+	@JsonProperty("interval")
 	@NotBlank(message = "Interval cannot be Blank")
 	private String interval;
 
 	@JsonProperty("layoutId")
 	private Long layoutId;
 
-	@JsonProperty("entityId")
-	private Long entityId;
+	@JsonProperty("entityID")
+	private List<Long> entityIds;
 
 	@JsonProperty("shiftKey")
 	private Long shiftKey;
 
-	@JsonProperty("param")
+	@JsonProperty("params")
 	@NotEmpty(message = "Parameter List cannot be empty")
-	private RollupEntityParameterDataRequestDTO params;
+	private List<RequestParameter> params;
 
 	@JsonProperty("showImmediateChildOnly")
 	private Boolean showImmediateChildOnly;

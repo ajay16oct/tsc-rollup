@@ -27,8 +27,8 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.logicladder.tscrollup.DTO.RollupDataResponseDTO;
 import com.logicladder.tscrollup.DTO.RollupDeviceRunHistoryDTO;
-import com.logicladder.tscrollup.DTO.RollupEntityDataRequestDTO;
-import com.logicladder.tscrollup.DTO.RollupEntityParameterDataRequestDTO;
+import com.logicladder.tscrollup.DTO.EntityParameterDataRequest;
+import com.logicladder.tscrollup.DTO.RequestParameter;
 import com.logicladder.tscrollup.DTO.RollupRunHistoryDTO;
 import com.logicladder.tscrollup.model.DeviceParameterInfo;
 import com.logicladder.tscrollup.model.EntityDeviceMapping;
@@ -128,25 +128,31 @@ public class RollupDataService {
 			logger.info("For rollup run Config ID : " + rollupRunConfig.getId() + " Start Time is : "
 					+ rollupRunHistoryDTO.getStartTime() + " and End Time is : " + rollupRunHistoryDTO.getEndTime());
 
-			RollupEntityDataRequestDTO rollupEntityRequest = prepareEntityRequestForRollup(rollupRunConfig,
+			EntityParameterDataRequest rollupEntityRequest = prepareEntityRequestForRollup(rollupRunConfig,
 					rollupRunHistoryDTO.getStartTime(), rollupRunHistoryDTO.getEndTime());
 
 			List<RollupDataResponseDTO> dataResponse = getEntityDataForRollup(rollupEntityRequest);
 
-			JSONArray preparedDataForTSDB = prepareDataForPostingToTSDB(dataResponse, rollupRunConfig);
+			if (dataResponse != null) {
+				JSONArray preparedDataForTSDB = prepareDataForPostingToTSDB(dataResponse, rollupRunConfig);
 
-			boolean persistToTSDB = tsdbFactory.persistDataToTSDB(preparedDataForTSDB);
+				boolean persistToTSDB = tsdbFactory.persistDataToTSDB(preparedDataForTSDB);
 
-			if (persistToTSDB) {
-				logger.info("Rollup Data persited on TSDB for entityId" + rollupRunConfig.getEntityId());
-				saveRollupRunHistory(rollupRunConfig, rollupRunHistoryDTO.getStartTime(),
-						rollupRunHistoryDTO.getEndTime());
-				if (rollupRunConfig.getRollupSrc().equalsIgnoreCase(Constants.ROLLUP_SRC_DEVICE)) {
-					saveRollupDeviceRunHistory(rollupRunHistoryDTO);
+				if (persistToTSDB) {
+					logger.info("Rollup Data persited on TSDB for entityId" + rollupRunConfig.getEntityId());
+					saveRollupRunHistory(rollupRunConfig, rollupRunHistoryDTO.getStartTime(),
+							rollupRunHistoryDTO.getEndTime());
+					if (rollupRunConfig.getRollupSrc().equalsIgnoreCase(Constants.ROLLUP_SRC_DEVICE)) {
+						saveRollupDeviceRunHistory(rollupRunHistoryDTO);
+					}
+
+				} else {
+					logger.error("Error persisting Data on TSDB for entityId" + rollupRunConfig.getEntityId());
 				}
 
 			} else {
-				logger.error("Error persisting Data on TSDB for entityId" + rollupRunConfig.getEntityId());
+				logger.error("Error in fetching response from Data service for entity ID : "
+						+ rollupRunConfig.getEntityId());
 			}
 
 		}
@@ -173,6 +179,8 @@ public class RollupDataService {
 				rollupDeviceRunHistoryList.add(rollupDeviceRunHistory);
 			}
 			rollupDeviceRunHistoryRepo.saveAll(rollupDeviceRunHistoryList);
+			logger.info("Updating Rollup Device Run History for rollup Config ID : "
+					+ rollupRunHistoryDTO.getRollupRunConfiguration().getId());
 		}
 
 	}
@@ -424,20 +432,26 @@ public class RollupDataService {
 		logger.info("Rollup Data persisted on TSDB for entityId {}", rollupRunConfig.getEntityId());
 	}
 
-	private RollupEntityDataRequestDTO prepareEntityRequestForRollup(RollupRunConfiguration rollupRunConfig,
+	private EntityParameterDataRequest prepareEntityRequestForRollup(RollupRunConfiguration rollupRunConfig,
 			LocalDateTime startTime, LocalDateTime endTime) {
 
-		RollupEntityDataRequestDTO rollupEntityRequest = new RollupEntityDataRequestDTO();
-		RollupEntityParameterDataRequestDTO rollupParamRequest = new RollupEntityParameterDataRequestDTO();
+		EntityParameterDataRequest rollupEntityRequest = new EntityParameterDataRequest();
+		List<RequestParameter> rollupParamRequestList = new ArrayList<>();
+		RequestParameter rollupParamRequest = new RequestParameter();
+
+//		To Handle List of Entities as expected by Data Service
+		List<Long> entityIds = new ArrayList<>();
+		entityIds.add(rollupRunConfig.getEntityId());
 
 		rollupParamRequest.setAggregateMethod(rollupRunConfig.getRollupConfigStd().getAggr());
 		rollupParamRequest.setDsAgg(rollupRunConfig.getRollupConfigStd().getAggr());
 		rollupParamRequest.setSourceOrLoad(rollupRunConfig.getSourceLoad());
 		rollupParamRequest.setParameterName(rollupRunConfig.getParameterStd().getParamMetric());
 		rollupParamRequest.setSourceLoadType(Constants.ENTITY_GROUPING);
+		rollupParamRequestList.add(rollupParamRequest);
 
-		rollupEntityRequest.setParams(rollupParamRequest);
-		rollupEntityRequest.setEntityId(rollupRunConfig.getEntityId());
+		rollupEntityRequest.setParams(rollupParamRequestList);
+		rollupEntityRequest.setEntityIds(entityIds);
 		rollupEntityRequest.setGroupAll(true);
 		rollupEntityRequest.setInterval(rollupRunConfig.getRollupIntervalKey());
 		rollupEntityRequest.setLayoutId(rollupRunConfig.getLayoutId());
@@ -463,13 +477,21 @@ public class RollupDataService {
 		return ISOFormat;
 	}
 
-	private List<RollupDataResponseDTO> getEntityDataForRollup(RollupEntityDataRequestDTO rollupDatarequestdto) {
+	private List<RollupDataResponseDTO> getEntityDataForRollup(EntityParameterDataRequest rollupDatarequestdto) {
 
 		logger.info("Query generated to get value from Data-Service for entity ID : "
-				+ rollupDatarequestdto.getEntityId() + " is : {}", rollupDatarequestdto.toString());
+				+ rollupDatarequestdto.getEntityIds() + " is : {}", rollupDatarequestdto.toString());
 
-		String response = webClient.post().uri(dataURI).contentType(MediaType.APPLICATION_JSON)
-				.bodyValue(rollupDatarequestdto).retrieve().bodyToMono(String.class).block();
+		String response = null;
+
+		try {
+			response = webClient.post().uri(dataURI).contentType(MediaType.APPLICATION_JSON)
+					.bodyValue(rollupDatarequestdto).retrieve().bodyToMono(String.class).block();
+
+		} catch (Exception e) {
+			logger.error("Error in fetching entity values from data service for entity ID : "
+					+ rollupDatarequestdto.getEntityIds(), e);
+		}
 
 		if (response != null) {
 			logger.info("Received response from data service: {}", response);
@@ -483,7 +505,7 @@ public class RollupDataService {
 			}
 
 		} else {
-			logger.error("Received null response from data service");
+			logger.error("Received response from data service : {}", response );
 		}
 		return null;
 
