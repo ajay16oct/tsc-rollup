@@ -33,8 +33,9 @@ public class Entities {
 	@Column(name = "id")
 	private Long id;
 
-	@Column(name = "root_org_id")
-	private Long rootOrgId;
+	@OneToOne
+	@JoinColumn(name = "root_org_id", referencedColumnName = "id")
+	private OrganizationView rootOrg;
 
 	@Column(name = "org_id")
 	private Long orgId;
@@ -61,8 +62,5 @@ public class Entities {
 
 	@Column(name = "status")
 	private String status;
-
-	@OneToOne(mappedBy = "rootOrgId")
-	private OrganizationView organization;
 
 }

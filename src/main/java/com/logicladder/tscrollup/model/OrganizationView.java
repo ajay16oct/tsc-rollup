@@ -16,7 +16,7 @@ import lombok.Setter;
 @Entity
 
 public class OrganizationView {
-	
+
 	@Id
 	@Column(name = "id")
 	private Long Id;
@@ -27,9 +27,8 @@ public class OrganizationView {
 	@Column(name = "type")
 	private String orgType;
 
-	@OneToOne
-	@JoinColumn(name = "root_org_id")
-	private OrganizationView rootOrgId;
+	@Column(name = "root_org_id")
+	private Long rootOrgId;
 
 	@OneToOne
 	@JoinColumn(name = "time_zone_id", referencedColumnName = "id")
@@ -37,4 +36,5 @@ public class OrganizationView {
 
 	@Column(name = "status")
 	private Boolean status;
+
 }

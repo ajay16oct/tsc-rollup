@@ -20,6 +20,8 @@ public class Constants {
 	public static final String YEAR_INTERVAL = "YEAR";
 	public static final String ROLLUP_HEADER = "tsc.";
 	public static final String ROLLUP_VERSION = ".v1.rollup.";
+	public static final String NODATA = "NO_DATA";
+
 	
 	
 //	Caffine Cache Constants

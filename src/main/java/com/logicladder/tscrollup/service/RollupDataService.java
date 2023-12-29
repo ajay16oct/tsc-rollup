@@ -2,6 +2,8 @@ package com.logicladder.tscrollup.service;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -41,7 +43,6 @@ import com.logicladder.tscrollup.repository.RollupDeviceRunHistoryRepository;
 import com.logicladder.tscrollup.repository.RollupRunConfigurationRepository;
 import com.logicladder.tscrollup.repository.RollupRunHistoryRepository;
 import com.logicladder.tscrollup.util.Constants;
-import com.logicladder.tscrollup.util.IsoDateTimeHandler;
 
 @Service
 @Component
@@ -73,17 +74,20 @@ public class RollupDataService {
 	@Autowired
 	EntityDeviceMappingRepository entityDeviceMapRepo;
 
+	@Autowired
+	IsoDateTimeHandler dateTimeHandler;
+
 //	@Scheduled(cron = "${cron_value_rollup_service}")
 	public void startRollupDataService() {
 		processEntityData(null);
 
 	}
 
-	public void processEntityData(Long layuotID) {
+	public void processEntityData(Long layoutID) {
 
 		logger.info("Starting rollup Service");
 
-		if (layuotID == null) {
+		if (layoutID == null) {
 
 			List<RollupRunConfiguration> activeRollupConfigurationList = rollupRunConfigRepo
 					.findByStatusOrderByOrderAsc(Constants.ACTIVE_STATUS);
@@ -107,11 +111,17 @@ public class RollupDataService {
 
 			}
 		}
-		if (layuotID != null) {
+		if (layoutID != null) {
 			List<RollupRunConfiguration> activeLayoutRollupConfigurationList = rollupRunConfigRepo
-					.findByLayoutIdAndStatusOrderByOrderAsc(layuotID, Constants.ACTIVE_STATUS);
+					.findByLayoutIdAndStatusOrderByOrderAsc(layoutID, Constants.ACTIVE_STATUS);
+			if (!activeLayoutRollupConfigurationList.isEmpty()) {
+				logger.debug(
+						"Total active rollup Configurations found : " + activeLayoutRollupConfigurationList.size());
 
-			processrollupRunConfig(activeLayoutRollupConfigurationList);
+				processrollupRunConfig(activeLayoutRollupConfigurationList);
+			} else {
+				logger.debug("No Active run configurations found for layoutID : " + layoutID);
+			}
 		}
 	}
 
@@ -130,32 +140,58 @@ public class RollupDataService {
 			logger.info("For rollup run Config ID : " + rollupRunConfig.getId() + " Start Time is : "
 					+ rollupRunHistoryDTO.getStartTime() + " and End Time is : " + rollupRunHistoryDTO.getEndTime());
 
-			EntityParameterDataRequest rollupEntityRequest = prepareEntityRequestForRollup(rollupRunConfig,
+			List<EntityParameterDataRequest> rollupEntityRequestList = prepareEntityRequestsForRollup(rollupRunConfig,
 					rollupRunHistoryDTO.getStartTime(), rollupRunHistoryDTO.getEndTime());
 
-			List<RollupDataResponseDTO> dataResponse = getEntityDataForRollup(rollupEntityRequest);
+			boolean status = getEntityDataAndPostToTSDB(rollupEntityRequestList, rollupRunConfig);
 
-			if (dataResponse != null) {
-				JSONArray preparedDataForTSDB = prepareDataForPostingToTSDB(dataResponse, rollupRunConfig);
-
-				boolean persistToTSDB = tsdbFactory.persistDataToTSDB(preparedDataForTSDB);
-
-				if (persistToTSDB) {
-					handleSuccessfulTSDBPersistence(rollupRunConfig, rollupRunHistoryDTO);
-
-				} else {
-					logger.error("Error persisting Data on TSDB for entityId" + rollupRunConfig.getEntityId());
-				}
+			if (status) {
+				handleSuccessfulTSDBPersist(rollupRunConfig, rollupRunHistoryDTO);
 
 			} else {
-				logger.error("Error in fetching response from Data service for entity ID : "
-						+ rollupRunConfig.getEntityId());
+				logger.error("Error persisting Data on TSDB for entityId" + rollupRunConfig.getEntityId());
 			}
 
 		}
 	}
 
-	private void handleSuccessfulTSDBPersistence(RollupRunConfiguration rollupRunConfig,
+	private boolean getEntityDataAndPostToTSDB(List<EntityParameterDataRequest> rollupEntityRequestList,
+			RollupRunConfiguration rollupRunConfig) {
+
+		boolean status = false;
+
+		for (EntityParameterDataRequest rollupEntityRequest : rollupEntityRequestList) {
+			List<RollupDataResponseDTO> dataResponseList = getEntityDataForRollup(rollupEntityRequest);
+
+			if (!dataResponseList.get(0).getStatus().equalsIgnoreCase(Constants.NODATA)) {
+				for (RollupDataResponseDTO dataResponse : dataResponseList) {
+					JSONArray preparedDataForTSDB = prepareDataForPostingToTSDB(dataResponse, rollupRunConfig);
+
+					boolean persistToTSDB = tsdbFactory.persistDataToTSDB(preparedDataForTSDB);
+
+					if (persistToTSDB) {
+						logger.info("Data posted to TSDB for entity ID : " + rollupRunConfig.getEntityId()
+								+ " for startTime " + rollupEntityRequest.getStartTime() + " and EndTime "
+								+ rollupEntityRequest.getEndTime());
+						status = true;
+					} else {
+						logger.error("Error persisting Data on TSDB for entityId" + rollupRunConfig.getEntityId());
+						return false;
+					}
+				}
+
+			} else {
+				logger.info("No Data received in response from Data service for entity ID : "
+						+ rollupRunConfig.getEntityId() + " for time period : " + rollupEntityRequest.getStartTime()
+						+ " : " + rollupEntityRequest.getEndTime());
+				status = true;
+			}
+
+		}
+		return status;
+	}
+
+	private void handleSuccessfulTSDBPersist(RollupRunConfiguration rollupRunConfig,
 			RollupRunHistoryDTO rollupRunHistoryDTO) {
 		logger.info("Rollup Data persisted on TSDB for entityId {}", rollupRunConfig.getEntityId());
 		saveRollupRunHistory(rollupRunConfig, rollupRunHistoryDTO.getStartTime(), rollupRunHistoryDTO.getEndTime());
@@ -475,8 +511,6 @@ public class RollupDataService {
 
 	private String formatDateAndTime(LocalDateTime ldt, String offset) {
 
-		IsoDateTimeHandler dateTimeHandler = new IsoDateTimeHandler();
-
 		String ISOFormat = dateTimeHandler.convertToLocalDateTimeWithOffset(ldt, offset);
 
 		return ISOFormat;
@@ -511,49 +545,47 @@ public class RollupDataService {
 			});
 		} catch (JsonProcessingException e) {
 			logger.error("Error parsing JSON response", e);
-			return Collections.emptyList();
+			return null;
 		}
 
 	}
 
-	private JSONArray prepareDataForPostingToTSDB(List<RollupDataResponseDTO> dataResponse,
+	private JSONArray prepareDataForPostingToTSDB(RollupDataResponseDTO dataResponse,
 			RollupRunConfiguration rollupRunConfig) {
 		logger.debug("Preparing Rollup data to post on TSDB : {}", dataResponse);
 		JSONArray jsonArray = new JSONArray();
 
-		for (RollupDataResponseDTO response : dataResponse) {
-			List<Map<String, String>> dataPoints = response.getData();
-			JSONObject tags = new JSONObject();
+		List<Map<String, String>> dataPoints = dataResponse.getData();
+		JSONObject tags = new JSONObject();
 
-			for (Map<String, String> dataPoint : dataPoints) {
-				JSONObject jsonObject = new JSONObject();
+		for (Map<String, String> dataPoint : dataPoints) {
+			JSONObject jsonObject = new JSONObject();
 
-				String timestamp = dataPoint.get("date");
-				String value = dataPoint.get("value");
+			String timestamp = dataPoint.get("date");
+			String value = dataPoint.get("value");
 
-				jsonObject.put("stdParam", response.getParamName());
-				jsonObject.put("timestamp", timestamp);
-				jsonObject.put("data", value);
+			jsonObject.put("stdParam", dataResponse.getParamName());
+			jsonObject.put("timestamp",
+					dateTimeHandler.convertToLocalDateTime(timestamp).toEpochSecond(ZoneOffset.UTC));
+			jsonObject.put("data", value);
 
-				String rollupMetric = generateTSDBMetric(rollupRunConfig);
+			String rollupMetric = generateTSDBMetric(rollupRunConfig);
 
-				tags.put("entityId", response.getEntityID());
-				tags.put("loadorsource", response.getSourceOrLoad());
-				tags.put("sourceloadtype", response.getSourceLoadType());
+			tags.put("entityId", dataResponse.getEntityID());
+			tags.put("loadorsource", dataResponse.getSourceOrLoad());
+			tags.put("sourceloadtype", dataResponse.getSourceLoadType());
 
-				if (rollupRunConfig.getRollupIntervalKey().equalsIgnoreCase(Constants.SHIFT)) {
-					rollupMetric = rollupMetric.concat("." + rollupRunConfig.getRollupIntervalKey());
-					tags.put("shift", rollupRunConfig.getRollupIntervalKey());
-				}
-
-				jsonObject.put("metric", rollupMetric);
-				jsonObject.put("tags", tags);
-				jsonArray.put(jsonObject);
-
-				logger.info("Prepared Rollup Data to be posted on TSDB: {}", jsonArray);
+			if (rollupRunConfig.getRollupIntervalKey().equalsIgnoreCase(Constants.SHIFT)) {
+				rollupMetric = rollupMetric.concat("." + rollupRunConfig.getRollupIntervalKey());
+				tags.put("shift", rollupRunConfig.getRollupIntervalKey());
 			}
-		}
 
+			jsonObject.put("metric", rollupMetric);
+			jsonObject.put("tags", tags);
+			jsonArray.put(jsonObject);
+
+		}
+		logger.info("Prepared Rollup Data to be posted on TSDB: {}", jsonArray);
 		return jsonArray;
 	}
 
@@ -576,36 +608,55 @@ public class RollupDataService {
 
 		case Constants.HOUR_INTERVAL:
 			if (totalDuration.toDays() > 1) {
-				interval = Duration.ofDays(1);
+				interval = Duration.of(1l, ChronoUnit.DAYS);
 			}
+			break;
 
 		case Constants.DAY_INTERVAL:
 			if (totalDuration.toDays() > 30) {
-				interval = Duration.ofDays(30);
+				interval = Duration.of(1l, ChronoUnit.MONTHS);
 			}
+			break;
 
 		case Constants.MONTH_INTERVAL:
 			if (totalDuration.toDays() > 365) {
-				interval = Duration.ofDays(365);
+				interval = Duration.of(1l, ChronoUnit.YEARS);
 			}
+			break;
 
+		case Constants.YEAR_INTERVAL:
+			interval = Duration.of(10l, ChronoUnit.YEARS);
+			break;
+
+		default:
+//			TODO Throw exception
+			interval = Duration.of(1l, ChronoUnit.YEARS);
 		}
 
-		LocalDateTime currentStartTime = startTime;
-		while (currentStartTime.isBefore(endTime)) {
-			LocalDateTime currentEndTime = currentStartTime.plus(interval);
-			if (currentEndTime.isAfter(endTime)) {
-				currentEndTime = endTime;
+		if (interval != null) {
+
+			LocalDateTime currentStartTime = startTime;
+
+			while (currentStartTime.isBefore(endTime)) {
+				LocalDateTime currentEndTime = currentStartTime.plus(interval);
+				if (currentEndTime.isAfter(endTime)) {
+					currentEndTime = endTime;
+				}
+
+				EntityParameterDataRequest rollupEntityRequest = prepareEntityRequestForRollup(rollupRunConfig,
+						currentStartTime, currentEndTime);
+				rollupEntityRequestList.add(rollupEntityRequest);
+
+				currentStartTime = currentEndTime;
 			}
 
-			EntityParameterDataRequest rollupEntityRequest = prepareEntityRequestForRollup(rollupRunConfig,
-					currentStartTime, currentEndTime);
-			rollupEntityRequestList.add(rollupEntityRequest);
+			return rollupEntityRequestList;
 
-			currentStartTime = currentEndTime;
+		} else {
+			EntityParameterDataRequest rollupEntityRequest = prepareEntityRequestForRollup(rollupRunConfig, startTime,
+					endTime);
+			return Collections.singletonList(rollupEntityRequest);
 		}
-
-		return rollupEntityRequestList;
 	}
 
 }
