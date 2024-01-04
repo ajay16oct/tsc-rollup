@@ -225,7 +225,7 @@ public class EntitySyncService {
 
 	private void createAndPostTSDBMetric(RollupRunConfiguration rollupRunConfiguration) {
 		String rollupMetric = TSDBFactory.generateTSDBMetric(rollupRunConfiguration.getOrgId(),
-				rollupRunConfiguration.getParameterStd().getParamKey(), rollupRunConfiguration.getRollupIntervalKey(),
+				rollupRunConfiguration.getParameterStd().getParamKey(), rollupRunConfiguration.getIntervalKey(),
 				null);
 		JSONArray jsonArray = new JSONArray();
 

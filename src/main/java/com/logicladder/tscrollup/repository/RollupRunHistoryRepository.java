@@ -6,4 +6,6 @@ import com.logicladder.tscrollup.model.RollupRunHistory;
 
 public interface RollupRunHistoryRepository extends JpaRepository<RollupRunHistory, Long> {
 
+	RollupRunHistory findFirstByRollupRunConfig_IdOrderByRunAtDesc(Long rollUpRunConfigId);
+
 }

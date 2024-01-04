@@ -16,6 +16,7 @@ public class EntityRollupHolderDTO implements Comparable<EntityRollupHolderDTO> 
 	private boolean isRollupFromDevice;
 	private boolean isSource;
 	private boolean isLoad;
+//	private ShiftData shift;
 
 	@Override
 	public int compareTo(EntityRollupHolderDTO o) {

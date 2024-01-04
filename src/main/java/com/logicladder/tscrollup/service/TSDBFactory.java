@@ -7,8 +7,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.logicladder.tscrollup.util.Constants;
 
 @Service
@@ -32,19 +30,11 @@ public class TSDBFactory {
 	}
 
 	public boolean persistDataToTSDB(JSONArray preparedDataForTSDB) {
-		ObjectMapper mapper = new ObjectMapper();
-		String data;
-		try {
-			data = mapper.writeValueAsString(preparedDataForTSDB);
-		} catch (JsonProcessingException e) {
-			throw new RuntimeException(e);
-		}
-		logger.debug("Persisting data: {}", data);
 
 		for (int retryCount = 0; retryCount < MAX_RETRIES; retryCount++) {
 			try {
 				long time1 = System.currentTimeMillis();
-				ResponseEntity<String> response = tsdbService.postData(data);
+				ResponseEntity<String> response = tsdbService.postData(preparedDataForTSDB);
 				long time2 = System.currentTimeMillis();
 				logger.info("Time(ms) taken by tsdb to persist: {}", time2 - time1);
 

@@ -36,7 +36,7 @@ public class RollupRunHistory {
 	private RollupRunConfiguration rollupRunConfig;
 
 	@Column(name = "rollup_run_at")
-	private LocalDateTime RunAt;
+	private LocalDateTime runAt;
 
 	@Column(name = "generated_upto")
 	private LocalDateTime GeneratedUpto;

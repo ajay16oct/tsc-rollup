@@ -39,7 +39,7 @@ public class ShiftData {
 	private String name;
 
 	@Column(name = "shift_key")
-	private Long shiftKey;
+	private String shiftKey;
 
 	@Column(name = "status")
 	private String status;

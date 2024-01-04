@@ -22,12 +22,13 @@ public class IsoDateTimeHandler {
 
 	}
 
-	public LocalDateTime convertToLocalDateTime(String dateTime) {
+    public long convertToEpochMillis(String timestamp) {
+        // Replace colon in the offset part to make it compatible
+        String formattedDateTime = timestamp.replaceFirst("(\\d{2}:\\d{2})$", "$1");
 
-		DateTimeFormatter formatToDateTime = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssXXX");
+        DateTimeFormatter formatToDateTime = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssXXX");
+        OffsetDateTime offsetDateTime = OffsetDateTime.parse(formattedDateTime, formatToDateTime);
 
-		LocalDateTime formattedDate = LocalDateTime.parse(dateTime, formatToDateTime);
-
-		return formattedDate;
-	}
+        return offsetDateTime.toInstant().toEpochMilli();
+    }
 }
