@@ -420,8 +420,8 @@ public class RollupDataService {
 
 		} else if (rollupRunConfig.getRollupSrc().equalsIgnoreCase(Constants.ROLLUP_SRC_CHILDROLLUP)) {
 
-			List<RollupRunConfiguration> childRollupList = rollupRunConfigRepo
-					.findByParentEntityId(rollupRunConfig.getParentEntityId());
+			List<RollupRunConfiguration> childRollupConfigList = rollupRunConfigRepo
+					.findByParentEntityIdAndIntervalKey(rollupRunConfig.getEntityId(), rollupRunConfig.getIntervalKey());
 
 			RollupRunHistory runHistory = rollupRunConfig.getRollupRunHistory().stream()
 					.max(Comparator.comparing(RollupRunHistory::getGeneratedUpto)).orElse(null);
@@ -429,9 +429,9 @@ public class RollupDataService {
 			if (runHistory == null) {
 				List<RollupRunHistory> childRollupRunHistoryList = new ArrayList<>();
 
-				for (RollupRunConfiguration childRollup : childRollupList) {
+				for (RollupRunConfiguration childRollupConfig : childRollupConfigList) {
 					RollupRunHistory childRollupRunHistory = rollupRunHistoryRepo
-							.findFirstByRollupRunConfig_IdOrderByRunAtDesc(childRollup.getId());
+							.findFirstByRollupRunConfig_IdOrderByRunAtDesc(childRollupConfig.getId());
 
 					childRollupRunHistoryList.add(childRollupRunHistory);
 				}
@@ -453,7 +453,7 @@ public class RollupDataService {
 			}
 
 			if (runHistory != null) {
-				List<RollupRunHistory> filteredRunHistoryList = childRollupList.stream()
+				List<RollupRunHistory> filteredRunHistoryList = childRollupConfigList.stream()
 						.flatMap(config -> config.getRollupRunHistory().stream())
 						.filter(history -> history.getRunAt().isAfter(runHistory.getRunAt()))
 						.collect(Collectors.toList());

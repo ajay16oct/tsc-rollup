@@ -28,6 +28,7 @@ import com.logicladder.tscrollup.repository.EntityDeviceMappingRepository;
 import com.logicladder.tscrollup.repository.LayoutRepository;
 import com.logicladder.tscrollup.repository.RollupConfigurationStdRepository;
 import com.logicladder.tscrollup.repository.RollupRunConfigurationRepository;
+import com.logicladder.tscrollup.repository.ShiftDataRepository;
 import com.logicladder.tscrollup.util.Constants;
 
 @Service
@@ -49,25 +50,27 @@ public class EntitySyncService {
 	private LayoutRepository layoutRepo;
 
 	@Autowired
+	private ShiftDataRepository shiftDataRepository;
+
+	@Autowired
 	TSDBFactory tsdbFactory;
 
 //	@Scheduled(cron = "${cron_value_entity_sync}")
 	public void syncEntitiesRollupRunConfiguration() {
-		List<RollupConfigurationStd> rollupConfigsStd = rollupConfigStdRepo.findAllByStatus(Constants.ACTIVE_STATUS);
-		logger.debug("Active configurations found : " + rollupConfigsStd.size());
-		List<Layout> layouts = layoutRepo.findAllByStatus(Constants.ACTIVE_STATUS);
-		logger.debug("Number of Active Layouts Found : " + layouts.size());
-		if (layouts != null) {
-			for (Layout layout : layouts) {
+		List<RollupConfigurationStd> rollupConfigStdList = rollupConfigStdRepo.findAllByStatus(Constants.ACTIVE_STATUS);
+		logger.debug("Active configurations found : " + rollupConfigStdList.size());
+		List<Layout> layoutList = layoutRepo.findAllByStatus(Constants.ACTIVE_STATUS);
+		logger.debug("Number of Active Layouts Found : " + layoutList.size());
+		if (layoutList != null) {
+			for (Layout layout : layoutList) {
 				List<Entities> entities = layout.getEntities();
-				for (RollupConfigurationStd rollupConfigStd : rollupConfigsStd) {
+				for (RollupConfigurationStd rollupConfigStd : rollupConfigStdList) {
 					logger.info(
-							" Started processing rollup for Layout Id : " + layout.getId() + " total entitites found : "
-									+ entities.size() + " Config Std Id : " + rollupConfigStd.getId());
+							" Started processing rollup for Layout Id : " + layout.getId() + " total found entities : "
+									+ entities.size() + " For Rollup Config Std ID : " + rollupConfigStd.getId());
 					processRollupEntity(entities, rollupConfigStd);
 
 				}
-
 			}
 		}
 	}
@@ -87,38 +90,45 @@ public class EntitySyncService {
 		for (Entities leafEntity : leafMap.values()) {
 			logger.info("Checking pre-process rollup for leaf entity id : " + leafEntity.getId());
 
-			preProcessLayoutEntities(leafEntity, 1, false, false, false, false, rollupConfigStd.getParamStd().getId(),
+			preProcessLayoutEntities(leafEntity, 1, false, false, false, false, false, rollupConfigStd,
 					entityHolderMap);
 		}
 
 		List<EntityRollupHolderDTO> entityHolderList = entityHolderMap.values().stream().collect(Collectors.toList());
 
-		logger.info("Entity Holder List size : " + entityHolderList.size());
+		if (!entityHolderList.isEmpty()) {
+			logger.info("Entity Holder List size : " + entityHolderList.size());
 
-		Collections.sort(entityHolderList);
+			Collections.sort(entityHolderList);
 
-		for (EntityRollupHolderDTO entityHolder : entityHolderList) {
-			String rollupSource = getRollupSource(entityHolder, rollupConfigStd);
-
-			logger.info("Processing entity : " + entityHolder.getEntity().getId() + " as " + rollupSource);
-//			TODO	
-//			To Handle Non LoadOrSourceMethod
-			if (entityHolder.isSource()) {
-				createRollupRunConfiguration(entityHolder, rollupConfigStd, Constants.SOURCE, rollupSource);
-
+			for (EntityRollupHolderDTO entityHolder : entityHolderList) {
+				createRollupRunConfiguration(entityHolder, rollupConfigStd);
 			}
-
-			if (entityHolder.isLoad()) {
-				createRollupRunConfiguration(entityHolder, rollupConfigStd, Constants.LOAD, rollupSource);
-			}
-
 		}
+	}
+
+	private void createRollupRunConfiguration(EntityRollupHolderDTO entityHolder,
+			RollupConfigurationStd rollupConfigStd) {
+
+		String rollupSource = getRollupSource(entityHolder, rollupConfigStd);
+		logger.info("Processing entity : " + entityHolder.getEntity().getId() + " for rollup source " + rollupSource);
+
+		if (entityHolder.isSource()) {
+			createRollupRunConfiguration(entityHolder, rollupConfigStd, Constants.SOURCE, rollupSource);
+		}
+
+		if (entityHolder.isLoad()) {
+			createRollupRunConfiguration(entityHolder, rollupConfigStd, Constants.LOAD, rollupSource);
+		}
+
 	}
 
 	private String getRollupSource(EntityRollupHolderDTO entityHolder, RollupConfigurationStd rollupConfigStd) {
 
 		String rollupSrc = null;
-		if (!rollupConfigStd.getIntervalKey().equalsIgnoreCase(Constants.HOUR_INTERVAL)) {
+		if (rollupConfigStd.getIntervalKey().equalsIgnoreCase(Constants.DAY_INTERVAL)
+				|| rollupConfigStd.getIntervalKey().equalsIgnoreCase(Constants.MONTH_INTERVAL)
+				|| rollupConfigStd.getIntervalKey().equalsIgnoreCase(Constants.YEAR_INTERVAL)) {
 			rollupSrc = Constants.ROLLUP_SRC_ROLLUP;
 		} else {
 			rollupSrc = entityHolder.isRollupFromDevice() ? Constants.ROLLUP_SRC_DEVICE
@@ -129,14 +139,15 @@ public class EntitySyncService {
 	}
 
 	private void preProcessLayoutEntities(Entities entity, int order, boolean isRollupRequired,
-			boolean isRollupFromDevice, boolean isSource, boolean isLoad, Long rollupConfigStdParamId,
-			Map<Long, EntityRollupHolderDTO> entityHolderMap) {
+			boolean isRollupFromDevice, boolean isSource, boolean isLoad, boolean isShift,
+			RollupConfigurationStd rollupConfigStd, Map<Long, EntityRollupHolderDTO> entityHolderMap) {
 
-		isRollupFromDevice = rollupParameterExistsInEntity(entity.getId(), rollupConfigStdParamId);
+		isRollupFromDevice = rollupParameterExistsInEntity(entity.getId(), rollupConfigStd.getParamStd().getId());
 
 		EntityRollupHolderDTO entityRollupHolder = entityHolderMap.get(entity.getId());
 
 		if (isRollupFromDevice || isRollupRequired) {
+
 			if (!isRollupRequired) {
 				isRollupRequired = true;
 			}
@@ -148,16 +159,25 @@ public class EntitySyncService {
 				if (sourceLoadMap.containsKey(Constants.SOURCE)) {
 					isSource = sourceLoadMap.get(Constants.SOURCE);
 				}
+
 				if (sourceLoadMap.containsKey(Constants.LOAD)) {
 					isLoad = sourceLoadMap.get(Constants.LOAD);
 				}
 
 			}
 
+			if (rollupConfigStd.getIntervalKey().equalsIgnoreCase(Constants.SHIFT)) {
+				isShift = shiftDataRepository.existsByOrgID(entity.getOrgId());
+				if (!isShift) {
+					logger.debug("No Shift available for org Id : " + entity.getOrgId());
+					return;
+				}
+			}
+
 			if (entityRollupHolder == null) {
 
 				entityRollupHolder = new EntityRollupHolderDTO(entity, isRollupRequired, order, isRollupFromDevice,
-						isSource, isLoad);
+						isSource, isLoad, isShift);
 				entityHolderMap.put(entity.getId(), entityRollupHolder);
 
 			} else {
@@ -165,10 +185,12 @@ public class EntitySyncService {
 					entityRollupHolder.setOrder(order);
 					logger.debug("Updating Order for entity ID : " + entityRollupHolder.getEntity().getId());
 				}
+
 				if (!entityRollupHolder.isRollupRequired()) {
 					entityRollupHolder.setRollupRequired(isRollupRequired);
 					logger.debug("Updating rollupRequired for entity ID : " + entityRollupHolder.getEntity().getId());
 				}
+
 				if (!entityRollupHolder.isLoad()) {
 					entityRollupHolder.setLoad(isLoad);
 					logger.debug("Updating is Load meter available for entity ID : "
@@ -180,12 +202,13 @@ public class EntitySyncService {
 					logger.debug("Updating is source meter available for entity ID : "
 							+ entityRollupHolder.getEntity().getId());
 				}
+
 			}
 		}
 		Entities parentEntity = entity.getParent();
 		if (parentEntity != null) {
 			preProcessLayoutEntities(parentEntity, ++order, isRollupRequired, isRollupFromDevice, isSource, isLoad,
-					rollupConfigStdParamId, entityHolderMap);
+					isShift, rollupConfigStd, entityHolderMap);
 		}
 
 	}
@@ -225,8 +248,7 @@ public class EntitySyncService {
 
 	private void createAndPostTSDBMetric(RollupRunConfiguration rollupRunConfiguration) {
 		String rollupMetric = TSDBFactory.generateTSDBMetric(rollupRunConfiguration.getOrgId(),
-				rollupRunConfiguration.getParameterStd().getParamKey(), rollupRunConfiguration.getIntervalKey(),
-				null);
+				rollupRunConfiguration.getParameterStd().getParamKey(), rollupRunConfiguration.getIntervalKey(), null);
 		JSONArray jsonArray = new JSONArray();
 
 		JSONObject jsonObject = new JSONObject();
@@ -254,13 +276,15 @@ public class EntitySyncService {
 	private boolean rollupParameterExistsInEntity(Long entityId, Long rollupParamStdId) {
 		List<EntityDeviceMapping> attachedDeviceList = entityDeviceMappingRepository
 				.findByEntities_IdAndPropertiesIsNotEmpty(entityId);
-		logger.info("Devices found on entity ID : " + entityId + " with size :  " + attachedDeviceList.size());
-		for (EntityDeviceMapping attachedDevice : attachedDeviceList) {
-			Set<DeviceParameterInfo> deviceParams = attachedDevice.getDevice().getDeviceParameterList();
+		if (!attachedDeviceList.isEmpty()) {
+			logger.info("Devices found for entity ID : " + entityId + " with size :  " + attachedDeviceList.size());
+			for (EntityDeviceMapping attachedDevice : attachedDeviceList) {
+				Set<DeviceParameterInfo> deviceParams = attachedDevice.getDevice().getDeviceParameterList();
 
-			if (deviceParams.stream()
-					.anyMatch(deviceParam -> deviceParam.getParameterStd().getId().equals(rollupParamStdId))) {
-				return true;
+				if (deviceParams.stream()
+						.anyMatch(deviceParam -> deviceParam.getParameterStd().getId().equals(rollupParamStdId))) {
+					return true;
+				}
 			}
 		}
 		return false;
@@ -280,21 +304,13 @@ public class EntitySyncService {
 		rollupRunConfiguration.setRollupIntervalKey(rollupConfigStd.getRollupIntervalKey());
 		rollupRunConfiguration.setIntervalKey(rollupConfigStd.getIntervalKey());
 		rollupRunConfiguration.setTimezone(entityHolder.getEntity().getRootOrg().getTimeZone());
-
-		Long parentEntityId = null;
-		if (entityHolder.getEntity().getParent() != null) {
-			parentEntityId = entityHolder.getEntity().getParent().getId();
-		}
-		rollupRunConfiguration.setParentEntityId(parentEntityId);
-
+		rollupRunConfiguration.setParentEntityId(
+				(entityHolder.getEntity().getParent() != null) ? entityHolder.getEntity().getParent().getId() : null);
 		rollupRunConfiguration.setOrder(entityHolder.getOrder());
 		rollupRunConfiguration.setRollupSrc(rollupSource);
 		rollupRunConfiguration.setSourceLoad(sourceOrLoad);
 		rollupRunConfiguration.setStatus(Constants.ACTIVE_STATUS);
-
-		if (rollupConfigStd.getIntervalKey().equalsIgnoreCase(Constants.SHIFT)) {
-			rollupRunConfiguration.setShiftData(rollupRunConfiguration.getShiftData());
-		}
+		rollupRunConfiguration.setShift(entityHolder.isIsshift());
 
 		if (checkRollupRunConfigurationExists(rollupRunConfiguration)) {
 			logger.info("Inserting new Rollup Config for entity ID: " + rollupRunConfiguration.getEntityId());
@@ -309,11 +325,11 @@ public class EntitySyncService {
 
 	private boolean checkRollupRunConfigurationExists(RollupRunConfiguration rollupRunConfiguration) {
 		return rollupRunConfigurationRepository
-				.findByEntityIdAndLayoutIdAndRollupConfigStd_IdAndSourceLoadAndOrderAndRollupIntervalKeyAndStatus(
+				.findByEntityIdAndLayoutIdAndRollupConfigStd_IdAndSourceLoadAndOrderAndRollupIntervalKeyAndIsShiftAndStatus(
 						rollupRunConfiguration.getEntityId(), rollupRunConfiguration.getLayoutId(),
 						rollupRunConfiguration.getRollupConfigStd().getId(), rollupRunConfiguration.getSourceLoad(),
 						rollupRunConfiguration.getOrder(), rollupRunConfiguration.getRollupIntervalKey(),
-						Constants.ACTIVE_STATUS)
+						rollupRunConfiguration.isShift(), Constants.ACTIVE_STATUS)
 				.isEmpty();
 	}
 

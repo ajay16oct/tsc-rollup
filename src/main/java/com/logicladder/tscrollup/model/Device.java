@@ -3,10 +3,8 @@ package com.logicladder.tscrollup.model;
 import java.time.LocalDateTime;
 import java.util.Set;
 
-import javax.persistence.CascadeType;
 import javax.persistence.Column;
 import javax.persistence.Entity;
-import javax.persistence.FetchType;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
@@ -91,7 +89,7 @@ public class Device {
 	@Column(name = "last_updated_by")
 	private Long lastUpdatedBy;
 
-	@OneToMany(mappedBy = "device", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
+	@OneToMany(mappedBy = "device")
 	@Where(clause = "is_deleted != true")
 	private Set<DeviceParameterInfo> deviceParameterList;
 }
