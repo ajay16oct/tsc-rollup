@@ -43,9 +43,9 @@ public class DeviceParameterInfo {
 	@OneToOne
 	@JoinColumn(name = "parameter_std_id", referencedColumnName = "id")
 	private ParameterStd parameterStd;
-
-	@OneToOne(mappedBy = "deviceParameterInfo")
-	private ParameterLastArrived parameterLastArrived;
+//
+//	@OneToOne(mappedBy = "deviceParameterInfo")
+//	private ParameterLastArrived parameterLastArrived;
 
 	@Column(name = "reset_value")
 	private Double resetValue;

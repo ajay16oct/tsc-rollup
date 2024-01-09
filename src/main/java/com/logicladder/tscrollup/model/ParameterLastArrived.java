@@ -5,9 +5,6 @@ import java.time.LocalDateTime;
 import javax.persistence.Column;
 import javax.persistence.EmbeddedId;
 import javax.persistence.Entity;
-import javax.persistence.JoinColumn;
-import javax.persistence.MapsId;
-import javax.persistence.OneToOne;
 import javax.persistence.Table;
 
 import lombok.AllArgsConstructor;
@@ -25,12 +22,11 @@ public class ParameterLastArrived {
 
 	@EmbeddedId
 	ParameterLastArrivedPK parameterLastArrivedPK;
-	
 
-    @OneToOne
-    @MapsId("device_id")
-    @JoinColumn(name = "device_id")
-    private DeviceParameterInfo deviceParameterInfo;
+//	@OneToOne
+//	@MapsId("device_id")
+//	@JoinColumn(name = "device_id")
+//	private DeviceParameterInfo deviceParameterInfo;
 
 	@Column(name = "last_arrived_at")
 	private LocalDateTime lastArrivedAt;
