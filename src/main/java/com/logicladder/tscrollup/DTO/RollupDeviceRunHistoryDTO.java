@@ -10,6 +10,8 @@ import lombok.Data;
 @Data
 public class RollupDeviceRunHistoryDTO {
 
+	private Long id;
+
 	private Long rollupDeviceRunHistoryId;
 
 	private RollupRunHistory rollupRunHistoryId;
@@ -19,12 +21,11 @@ public class RollupDeviceRunHistoryDTO {
 	private LocalDateTime GeneratedFrom;
 
 	private LocalDateTime GeneratedUpto;
-	
+
 	private LocalDateTime RollupRunAt;
 
 	private LocalDateTime parameterLastDataAt;
 
 	private String status;
-	
 
 }

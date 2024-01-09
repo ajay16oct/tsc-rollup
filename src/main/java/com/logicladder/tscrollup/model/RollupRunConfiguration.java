@@ -63,8 +63,11 @@ public class RollupRunConfiguration {
 	@Column(name = "parent_entity_id")
 	private Long parentEntityId;
 
+	@Column(name = "interval_order")
+	private int intervalOrder;
+
 	@Column(name = "process_order")
-	private int order;
+	private int processOrder;
 
 	@Column(name = "is_shift")
 	private boolean isShift;

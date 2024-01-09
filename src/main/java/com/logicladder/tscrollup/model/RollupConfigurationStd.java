@@ -37,6 +37,9 @@ public class RollupConfigurationStd {
 	@Column(name = "rollup_interval_key")
 	private String rollupIntervalKey;
 
+	@Column(name = "interval_order")
+	private Integer intervalOrder;
+
 	@Column(name = "status")
 	private String status;
 

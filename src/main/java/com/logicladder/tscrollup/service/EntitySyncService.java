@@ -303,10 +303,11 @@ public class EntitySyncService {
 		rollupRunConfiguration.setParameterStd(rollupConfigStd.getParamStd());
 		rollupRunConfiguration.setRollupIntervalKey(rollupConfigStd.getRollupIntervalKey());
 		rollupRunConfiguration.setIntervalKey(rollupConfigStd.getIntervalKey());
+		rollupRunConfiguration.setIntervalOrder(rollupConfigStd.getIntervalOrder());
 		rollupRunConfiguration.setTimezone(entityHolder.getEntity().getRootOrg().getTimeZone());
 		rollupRunConfiguration.setParentEntityId(
 				(entityHolder.getEntity().getParent() != null) ? entityHolder.getEntity().getParent().getId() : null);
-		rollupRunConfiguration.setOrder(entityHolder.getOrder());
+		rollupRunConfiguration.setProcessOrder(entityHolder.getOrder());
 		rollupRunConfiguration.setRollupSrc(rollupSource);
 		rollupRunConfiguration.setSourceLoad(sourceOrLoad);
 		rollupRunConfiguration.setStatus(Constants.ACTIVE_STATUS);
@@ -325,10 +326,10 @@ public class EntitySyncService {
 
 	private boolean checkRollupRunConfigurationExists(RollupRunConfiguration rollupRunConfiguration) {
 		return rollupRunConfigurationRepository
-				.findByEntityIdAndLayoutIdAndRollupConfigStd_IdAndSourceLoadAndOrderAndRollupIntervalKeyAndIsShiftAndStatus(
+				.findByEntityIdAndLayoutIdAndRollupConfigStd_IdAndSourceLoadAndProcessOrderAndRollupIntervalKeyAndIsShiftAndStatus(
 						rollupRunConfiguration.getEntityId(), rollupRunConfiguration.getLayoutId(),
 						rollupRunConfiguration.getRollupConfigStd().getId(), rollupRunConfiguration.getSourceLoad(),
-						rollupRunConfiguration.getOrder(), rollupRunConfiguration.getRollupIntervalKey(),
+						rollupRunConfiguration.getProcessOrder(), rollupRunConfiguration.getRollupIntervalKey(),
 						rollupRunConfiguration.isShift(), Constants.ACTIVE_STATUS)
 				.isEmpty();
 	}
