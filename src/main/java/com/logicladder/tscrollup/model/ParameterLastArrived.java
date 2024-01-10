@@ -23,11 +23,6 @@ public class ParameterLastArrived {
 	@EmbeddedId
 	ParameterLastArrivedPK parameterLastArrivedPK;
 
-//	@OneToOne
-//	@MapsId("device_id")
-//	@JoinColumn(name = "device_id")
-//	private DeviceParameterInfo deviceParameterInfo;
-
 	@Column(name = "last_arrived_at")
 	private LocalDateTime lastArrivedAt;
 

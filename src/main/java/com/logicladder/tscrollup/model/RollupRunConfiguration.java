@@ -79,9 +79,6 @@ public class RollupRunConfiguration {
 	@Column(name = "status")
 	private String status;
 
-	@OneToMany(mappedBy = "rollupRunConfig", cascade = CascadeType.ALL, orphanRemoval = true)
-	private List<RollupRunHistory> rollupRunHistory;
-
 	@OneToMany(mappedBy = "rollupRunConfiguration", cascade = CascadeType.ALL, orphanRemoval = true)
 	private List<RollupDeviceRunHistory> rollupDeviceRunHistory;
 
