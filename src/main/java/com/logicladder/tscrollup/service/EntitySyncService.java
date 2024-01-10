@@ -1,6 +1,7 @@
 package com.logicladder.tscrollup.service;
 
-import java.time.LocalTime;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -248,20 +249,20 @@ public class EntitySyncService {
 
 	private void createAndPostTSDBMetric(RollupRunConfiguration rollupRunConfiguration) {
 		String rollupMetric = TSDBFactory.generateTSDBMetric(rollupRunConfiguration.getOrgId(),
-				rollupRunConfiguration.getParameterStd().getParamKey(), rollupRunConfiguration.getIntervalKey(), null);
+				rollupRunConfiguration.getParameterStd().getParamKey(), rollupRunConfiguration.getIntervalKey());
 		JSONArray jsonArray = new JSONArray();
 
 		JSONObject jsonObject = new JSONObject();
 		JSONObject tags = new JSONObject();
 
 		jsonObject.put("stdParam", rollupRunConfiguration.getParameterStd().getParamMetric());
-		jsonObject.put("timestamp", LocalTime.now());
-		jsonObject.put("data", 0);
-
-		tags.put("entityId", -1);
-
+		jsonObject.put("timestamp", LocalDateTime.now().atZone(ZoneId.of("UTC")).toInstant().toEpochMilli());
+		jsonObject.put("value", 0l);
 		jsonObject.put("metric", rollupMetric);
+
+		tags.put("entityId", String.valueOf(-1));
 		jsonObject.put("tags", tags);
+		
 		jsonArray.put(jsonObject);
 
 		boolean persistToTSDB = tsdbFactory.persistDataToTSDB(jsonArray);

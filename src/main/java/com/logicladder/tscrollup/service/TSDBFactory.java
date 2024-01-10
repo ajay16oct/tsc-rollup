@@ -20,11 +20,8 @@ public class TSDBFactory {
 
 	Logger logger = LoggerFactory.getLogger(TSDBFactory.class);
 
-	public static String generateTSDBMetric(Long orgId, String paramKey, String intervalKey, String shiftKey) {
+	public static String generateTSDBMetric(Long orgId, String paramKey, String intervalKey) {
 		String rollupMetric = Constants.ROLLUP_HEADER + orgId + "." + paramKey + ".rollup.v1." + intervalKey;
-		if (shiftKey != null) {
-			rollupMetric = rollupMetric.concat("." + shiftKey);
-		}
 
 		return rollupMetric;
 	}

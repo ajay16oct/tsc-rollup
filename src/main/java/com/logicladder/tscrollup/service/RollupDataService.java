@@ -26,6 +26,7 @@ import org.springframework.web.reactive.function.client.WebClient;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.logicladder.tscrollup.DAO.RollupRunConfigurationDAO;
 import com.logicladder.tscrollup.DTO.EntityParameterDataRequest;
 import com.logicladder.tscrollup.DTO.RequestParameter;
 import com.logicladder.tscrollup.DTO.RollupDataResponseDTO;
@@ -33,12 +34,14 @@ import com.logicladder.tscrollup.DTO.RollupDeviceRunHistoryDTO;
 import com.logicladder.tscrollup.DTO.RollupRunHistoryDTO;
 import com.logicladder.tscrollup.model.DeviceParameterInfo;
 import com.logicladder.tscrollup.model.EntityDeviceMapping;
+import com.logicladder.tscrollup.model.Layout;
 import com.logicladder.tscrollup.model.ParameterLastArrived;
 import com.logicladder.tscrollup.model.ParameterLastArrivedPK;
 import com.logicladder.tscrollup.model.RollupDeviceRunHistory;
 import com.logicladder.tscrollup.model.RollupRunConfiguration;
 import com.logicladder.tscrollup.model.RollupRunHistory;
 import com.logicladder.tscrollup.repository.EntityDeviceMappingRepository;
+import com.logicladder.tscrollup.repository.LayoutRepository;
 import com.logicladder.tscrollup.repository.ParameterLastArrivedRepo;
 import com.logicladder.tscrollup.repository.RollupDeviceRunHistoryRepository;
 import com.logicladder.tscrollup.repository.RollupRunConfigurationRepository;
@@ -81,6 +84,12 @@ public class RollupDataService {
 	@Autowired
 	ParameterLastArrivedRepo parameterLastArrivedRepo;
 
+	@Autowired
+	LayoutRepository layoutRepo;
+
+	@Autowired
+	RollupRunConfigurationDAO rollupRunConfigDAO;
+
 //	@Scheduled(cron = "${cron_value_rollup_service}")
 	public void startRollupDataService() {
 		processEntityData(null);
@@ -96,41 +105,34 @@ public class RollupDataService {
 
 		if (layoutID == null) {
 
-			List<RollupRunConfiguration> activeRollupConfigurationList = rollupRunConfigRepo
-					.findByStatus(Constants.ACTIVE_STATUS);
+			List<Layout> layoutList = layoutRepo.findAllByStatus(Constants.ACTIVE_STATUS);
+			logger.info("Active layouts found []: " + layoutList.size());
 
-			logger.debug("Total active rollup Configurations found : " + activeRollupConfigurationList.size());
+			for (Layout layout : layoutList) {
+				List<RollupRunConfiguration> rollupRunConfigurationList = rollupRunConfigRepo
+						.findByLayoutIdAndStatus(layout.getId(), Constants.ACTIVE_STATUS);
+				logger.info("Rollup Configurations found : " + rollupRunConfigurationList.size() + " for layout ID : "
+						+ layout.getId());
 
-			while (!activeRollupConfigurationList.isEmpty()) {
-				RollupRunConfiguration rollupRunConfig = activeRollupConfigurationList.get(0);
-
-				List<RollupRunConfiguration> layoutRunConfigList = activeRollupConfigurationList.stream()
-						.filter(config -> config.getLayoutId() == rollupRunConfig.getLayoutId())
-						.collect(Collectors.toList());
-
-				if (!layoutRunConfigList.isEmpty()) {
-					logger.info("Processing rollup for layout ID : " + layoutRunConfigList.get(0).getLayoutId());
-
-					activeRollupConfigurationList.removeAll(layoutRunConfigList);
-					Collections.sort(layoutRunConfigList, comparator);
-					processrollupRunConfig(layoutRunConfigList);
+				if (!rollupRunConfigurationList.isEmpty()) {
+					Collections.sort(rollupRunConfigurationList, comparator);
+					processrollupRunConfig(rollupRunConfigurationList);
 				}
 			}
 		}
 
-		if (layoutID != null) {
-			List<RollupRunConfiguration> activeLayoutRollupConfigurationList = rollupRunConfigRepo
+		if (layoutID != null)
+
+		{
+			List<RollupRunConfiguration> layoutRollupRunConfigurationList = rollupRunConfigRepo
 					.findByLayoutIdAndStatus(layoutID, Constants.ACTIVE_STATUS);
-			if (!activeLayoutRollupConfigurationList.isEmpty()) {
-				logger.debug(
-						"Total active rollup Configurations found : " + activeLayoutRollupConfigurationList.size());
-				Collections.sort(activeLayoutRollupConfigurationList, comparator);
-				processrollupRunConfig(activeLayoutRollupConfigurationList);
+			if (!layoutRollupRunConfigurationList.isEmpty()) {
+				logger.debug("Total active rollup Configurations found : " + layoutRollupRunConfigurationList.size());
+				Collections.sort(layoutRollupRunConfigurationList, comparator);
+				processrollupRunConfig(layoutRollupRunConfigurationList);
 
 			} else {
-
 				logger.debug("No Active run configurations found for layoutID : " + layoutID);
-
 			}
 		}
 	}
@@ -151,7 +153,7 @@ public class RollupDataService {
 			logger.info(" [Rollup] Calculating rollup for entity ID : " + rollupRunConfig.getEntityId()
 					+ "and Rollup Configuration ID : " + rollupRunConfig.getId());
 
-			RollupRunHistoryDTO rollupRunHistoryDTO = getStartAndEndTime(rollupRunConfig, rollupRunConfigList);
+			RollupRunHistoryDTO rollupRunHistoryDTO = getStartAndEndTime(rollupRunConfig);
 
 			if (rollupRunHistoryDTO.getStartTime() == null || rollupRunHistoryDTO.getEndTime() == null) {
 				logger.info("Devices data not updated for Config " + rollupRunConfig.getId());
@@ -170,7 +172,7 @@ public class RollupDataService {
 				handleSuccessfulTSDBPersist(rollupRunConfig, rollupRunHistoryDTO);
 
 			} else {
-				logger.error("Error persisting Data on TSDB for entityId" + rollupRunConfig.getEntityId());
+				logger.error("Error generating rollup for entityID " + rollupRunConfig.getEntityId());
 				return;
 
 			}
@@ -212,7 +214,8 @@ public class RollupDataService {
 									+ rollupEntityRequest.getEndTime());
 							status = true;
 						} else {
-							logger.error("Error persisting Data on TSDB for entityId" + rollupRunConfig.getEntityId());
+							logger.error(
+									"Error persisting Data on TSDB for entityID : " + rollupRunConfig.getEntityId());
 							return false;
 						}
 					}
@@ -275,8 +278,7 @@ public class RollupDataService {
 
 	}
 
-	private RollupRunHistoryDTO getStartAndEndTime(RollupRunConfiguration rollupRunConfig,
-			List<RollupRunConfiguration> rollupRunConfigList) {
+	private RollupRunHistoryDTO getStartAndEndTime(RollupRunConfiguration rollupRunConfig) {
 
 		LocalDateTime startTime = null;
 		LocalDateTime endTime = null;
@@ -301,12 +303,8 @@ public class RollupDataService {
 
 		} else if (rollupRunConfig.getRollupSrc().equalsIgnoreCase(Constants.ROLLUP_SRC_ROLLUP)) {
 
-			List<RollupRunConfiguration> matchingConfigList = rollupRunConfigList.stream()
-					.filter(config -> config.getEntityId() == rollupRunConfig.getEntityId()
-							&& config.getIntervalKey().equalsIgnoreCase(rollupRunConfig.getRollupIntervalKey())
-							&& config.getSourceLoad().equals(rollupRunConfig.getSourceLoad())
-							&& config.getParameterStd().getId() == rollupRunConfig.getParameterStd().getId())
-					.collect(Collectors.toList());
+			List<RollupRunConfiguration> matchingConfigList = rollupRunConfigDAO
+					.findMatchingRollupConfig(rollupRunConfig);
 
 			List<RollupRunHistory> rollupRunHistoryList = matchingConfigList.stream()
 					.map(matchingConfig -> rollupRunHistoryRepo
@@ -635,7 +633,7 @@ public class RollupDataService {
 
 	private String generateTSDBMetric(RollupRunConfiguration rollupRunConfiguration) {
 		String rollupMetric = TSDBFactory.generateTSDBMetric(rollupRunConfiguration.getOrgId(),
-				rollupRunConfiguration.getParameterStd().getParamKey(), rollupRunConfiguration.getIntervalKey(), null);
+				rollupRunConfiguration.getParameterStd().getParamKey(), rollupRunConfiguration.getIntervalKey());
 		return rollupMetric;
 	}
 

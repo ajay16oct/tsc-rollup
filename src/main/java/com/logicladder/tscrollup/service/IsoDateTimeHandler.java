@@ -23,7 +23,7 @@ public class IsoDateTimeHandler {
 	}
 
     public long convertToEpochMillis(String timestamp) {
-        // Replace colon in the offset part to make it compatible
+    	
         String formattedDateTime = timestamp.replaceFirst("(\\d{2}:\\d{2})$", "$1");
 
         DateTimeFormatter formatToDateTime = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssXXX");
