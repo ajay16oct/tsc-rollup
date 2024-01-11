@@ -17,8 +17,8 @@ public class TSDBService {
 
 	private WebClient webClient;;
 
-	@Value("${com.ll.tsdbURL}")
-	private String tsdbURL;
+	@Value("${com.ll.tsdbURI}")
+	private String tsdbURI;
 
 	public TSDBService(WebClient webclient) {
 		this.webClient = webclient;
@@ -26,7 +26,7 @@ public class TSDBService {
 
 	public ResponseEntity<String> postData(JSONArray jsonArrary) {
 		logger.info("posting data to tsdb" + jsonArrary);
-		ResponseEntity<String> response = webClient.post().uri(tsdbURL).contentType(MediaType.APPLICATION_JSON)
+		ResponseEntity<String> response = webClient.post().uri(tsdbURI).contentType(MediaType.APPLICATION_JSON)
 				.body(BodyInserters.fromValue(jsonArrary.toString())).retrieve().toEntity(String.class).block();
 		logger.info("Repsonse from tsdb :{}", response);
 		return response;
