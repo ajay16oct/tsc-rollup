@@ -167,7 +167,7 @@ public class EntitySyncService {
 
 			}
 
-			if (rollupConfigStd.getIntervalKey().equalsIgnoreCase(Constants.SHIFT) && shiftData == null) {
+			if (rollupConfigStd.getIntervalKey().equalsIgnoreCase(Constants.SHIFT_INTERVAL) && shiftData == null) {
 				processShiftDataList(entity, order, isRollupRequired, isRollupFromDevice, isSource, isLoad,
 						entityHolderMap);
 			} else if (entityRollupHolder == null) {

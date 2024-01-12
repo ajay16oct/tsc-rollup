@@ -4,8 +4,8 @@ RUN apt-get update && apt-get install -y less
 RUN apt-get update && apt-get install -y telnet
 RUN apt-get update && apt-get install -y curl
 RUN apt-get update && apt-get install procps
-RUN mkdir /var/tmp/tsc-rollup
-RUN mkdir /var/tmp/tsc-rollup/files
+RUN mkdir /var/tmp/rollup
+RUN mkdir /var/tmp/rollup/files
 ARG JAR_FILE=target/*.jar
 COPY ${JAR_FILE} app.jar
 ENTRYPOINT ["java","-jar","/app.jar"]

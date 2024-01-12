@@ -9,10 +9,10 @@
 	</parent>
 
 	<groupId>com.logicladder</groupId>
-	<artifactId>tsc-rollup</artifactId>
+	<artifactId>rollup</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>tsc-rollup</name>
-	<description>TSC Rollup Metric</description>
+	<name>rollup</name>
+	<description>Rollup Metric</description>
 	<packaging>jar</packaging>
 
 	<properties>

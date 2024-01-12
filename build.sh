@@ -26,14 +26,14 @@ fi
 if [ $image == "y" ];
 then
 	echo "Build docker image"
-        docker build -t tsc-rollup-api .
-        docker tag tsc-rollup-api:latest 582780350629.dkr.ecr.ap-south-1.amazonaws.com/tsc-rollup-api:$version
+        docker build -t rollup .
+        docker tag rollup:latest 582780350629.dkr.ecr.ap-south-1.amazonaws.com/rollup:$version
 	echo "Build docker image done"
 fi
 
 if [ $push == "y" ];
 then
 	echo "Push images to ECR"
-        docker push 582780350629.dkr.ecr.ap-south-1.amazonaws.com/tsc-rollup-api:$version
+        docker push 582780350629.dkr.ecr.ap-south-1.amazonaws.com/rollup:$version
 	echo "Push images to ECR done"
 fi

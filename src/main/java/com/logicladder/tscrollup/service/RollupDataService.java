@@ -147,7 +147,7 @@ public class RollupDataService {
 //			TODO
 //			Temporary Check
 //			To be removed later
-			if (rollupRunConfig.getIntervalKey().equalsIgnoreCase(Constants.SHIFT)) {
+			if (rollupRunConfig.getIntervalKey().equalsIgnoreCase(Constants.SHIFT_INTERVAL)) {
 				logger.debug("Skipping Shift Rollup calculation for Config ID " + rollupRunConfig.getId());
 				continue;
 			}
@@ -502,7 +502,7 @@ public class RollupDataService {
 		case Constants.YEAR_INTERVAL:
 			return time.withDayOfYear(1).withHour(0).withMinute(0).withSecond(0);
 
-		case Constants.SHIFT:
+		case Constants.SHIFT_INTERVAL:
 			return time;
 
 		default:
@@ -620,7 +620,7 @@ public class RollupDataService {
 			tags.put("source_or_load", dataResponse.getSourceOrLoad());
 			tags.put("sourceLoadType", dataResponse.getSourceLoadType());
 
-			if (rollupRunConfig.getRollupIntervalKey().equalsIgnoreCase(Constants.SHIFT)) {
+			if (rollupRunConfig.getRollupIntervalKey().equalsIgnoreCase(Constants.SHIFT_INTERVAL)) {
 				rollupMetric = rollupMetric.concat("." + rollupRunConfig.getRollupIntervalKey());
 				tags.put("shift", rollupRunConfig.getRollupIntervalKey());
 			}
@@ -671,6 +671,12 @@ public class RollupDataService {
 		case Constants.YEAR_INTERVAL:
 			if (totalDuration.toDays() > 3650) {
 				interval = Duration.of(10l, ChronoUnit.YEARS);
+			}
+			break;
+
+		case Constants.SHIFT_INTERVAL:
+			if (totalDuration.toDays() > 1) {
+				interval = Duration.of(1l, ChronoUnit.DAYS);
 			}
 			break;
 
