@@ -69,8 +69,9 @@ public class RollupRunConfiguration {
 	@Column(name = "process_order")
 	private int processOrder;
 
-	@Column(name = "is_shift")
-	private boolean isShift;
+	@OneToOne
+	@JoinColumn(name = "shift_data_id", referencedColumnName = "id")
+	private ShiftData shiftData;
 
 	@OneToOne
 	@JoinColumn(name = "time_zone_id", referencedColumnName = "id")

@@ -16,8 +16,8 @@ public interface RollupRunConfigurationRepository extends JpaRepository<RollupRu
 
 	List<RollupRunConfiguration> findByParentEntityIdAndIntervalKey(Long entityId, String intervalKey);
 
-	List<RollupRunConfiguration> findByEntityIdAndLayoutIdAndRollupConfigStd_IdAndSourceLoadAndProcessOrderAndRollupIntervalKeyAndIsShiftAndStatus(
+	List<RollupRunConfiguration> findByEntityIdAndLayoutIdAndRollupConfigStd_IdAndSourceLoadAndProcessOrderAndRollupIntervalKeyAndShiftData_IdAndStatus(
 			Long entityId, Long layoutId, Long id, String sourceLoad, int processOrder, String rollupIntervalKey,
-			boolean isShift, String activeStatus);
+			Long shiftId, String activeStatus);
 
 }

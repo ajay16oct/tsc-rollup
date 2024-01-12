@@ -147,7 +147,7 @@ public class RollupDataService {
 //			TODO
 //			Temporary Check
 //			To be removed later
-			if (rollupRunConfig.isShift()) {
+			if (rollupRunConfig.getIntervalKey().equalsIgnoreCase(Constants.SHIFT)) {
 				logger.debug("Skipping Shift Rollup calculation for Config ID " + rollupRunConfig.getId());
 				continue;
 			}
