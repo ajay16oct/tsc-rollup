@@ -19,7 +19,7 @@ echo "Building"
 if [ "$build" == "y" ];
 then
 	echo "Build project"
-	mvn package -DskipTests=true
+	mvn clean package -DskipTests=true
 	echo "Build project done"
 fi
 
