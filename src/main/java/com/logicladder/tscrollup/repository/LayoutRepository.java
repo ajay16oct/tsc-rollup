@@ -10,4 +10,6 @@ public interface LayoutRepository extends JpaRepository<Layout, Long> {
 
 	List<Layout> findAllByStatus(String status);
 
+	List<Layout> findByIdAndStatus(Long layoutID, String activeStatus);
+
 }

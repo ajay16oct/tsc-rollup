@@ -6,6 +6,7 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.logicladder.tscrollup.model.RollupRunConfiguration;
+import com.logicladder.tscrollup.model.ShiftData;
 
 public interface RollupRunConfigurationRepository extends JpaRepository<RollupRunConfiguration, Long> {
 
@@ -16,8 +17,8 @@ public interface RollupRunConfigurationRepository extends JpaRepository<RollupRu
 
 	List<RollupRunConfiguration> findByParentEntityIdAndIntervalKey(Long entityId, String intervalKey);
 
-	List<RollupRunConfiguration> findByEntityIdAndLayoutIdAndRollupConfigStd_IdAndSourceLoadAndProcessOrderAndRollupIntervalKeyAndShiftData_IdAndStatus(
+	List<RollupRunConfiguration> findByEntityIdAndLayoutIdAndRollupConfigStd_IdAndSourceLoadAndProcessOrderAndIntervalKeyAndShiftDataAndStatus(
 			Long entityId, Long layoutId, Long id, String sourceLoad, int processOrder, String rollupIntervalKey,
-			Long shiftId, String activeStatus);
+			ShiftData shift, String activeStatus);
 
 }

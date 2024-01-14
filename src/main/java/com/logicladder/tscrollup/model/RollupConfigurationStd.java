@@ -1,11 +1,14 @@
 package com.logicladder.tscrollup.model;
 
+import java.util.List;
+
 import javax.persistence.Column;
 import javax.persistence.Entity;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
 import javax.persistence.JoinColumn;
+import javax.persistence.OneToMany;
 import javax.persistence.OneToOne;
 import javax.persistence.Table;
 
@@ -28,22 +31,16 @@ public class RollupConfigurationStd {
 	private Long id;
 
 	@OneToOne
-	@JoinColumn(name = "parmeter_std_id", referencedColumnName = "id")
+	@JoinColumn(name = "parameter_std_id", referencedColumnName = "id")
 	private ParameterStd paramStd;
 
-	@Column(name = "interval_key")
-	private String intervalKey;
-
-	@Column(name = "rollup_interval_key")
-	private String rollupIntervalKey;
-
-	@Column(name = "interval_order")
-	private Integer intervalOrder;
+	@Column(name = "aggregation")
+	private String aggr;
 
 	@Column(name = "status")
 	private String status;
 
-	@Column(name = "aggregation")
-	private String aggr;
+	@OneToMany(mappedBy = "rollupConfigStd")
+	private List<RollupConfigurationIntervalMapStd> rollupConfigInterval;
 
 }

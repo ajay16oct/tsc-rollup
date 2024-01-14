@@ -1,6 +1,10 @@
 package com.logicladder.tscrollup.service;
 
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+
 import org.json.JSONArray;
+import org.json.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -53,6 +57,32 @@ public class TSDBFactory {
 		}
 
 		return false;
+	}
+
+	public void createAndPostTSDBMetric(Long orgId, String paramMetric, String intervalKey) {
+		String rollupMetric = generateTSDBMetric(orgId, paramMetric, intervalKey);
+		JSONArray jsonArray = new JSONArray();
+
+		JSONObject jsonObject = new JSONObject();
+		JSONObject tags = new JSONObject();
+
+		jsonObject.put("stdParam", paramMetric);
+		jsonObject.put("timestamp", LocalDateTime.now().atZone(ZoneId.of("UTC")).toInstant().toEpochMilli());
+		jsonObject.put("value", 0L);
+		jsonObject.put("metric", rollupMetric);
+
+		tags.put("entityId", String.valueOf(-1));
+		jsonObject.put("tags", tags);
+
+		jsonArray.put(jsonObject);
+
+		boolean persistToTSDB = persistDataToTSDB(jsonArray);
+
+		if (persistToTSDB) {
+			logger.info("Metric Created on TSDB");
+		} else {
+			logger.error("Error Creating metric on TSDB: " + jsonArray);
+		}
 	}
 
 }
