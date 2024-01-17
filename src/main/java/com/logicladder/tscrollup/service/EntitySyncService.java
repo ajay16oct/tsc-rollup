@@ -11,6 +11,8 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 
 import com.logicladder.tscrollup.DTO.EntityRollupHolderDTO;
@@ -31,7 +33,7 @@ import com.logicladder.tscrollup.repository.ShiftDataRepository;
 import com.logicladder.tscrollup.util.Constants;
 
 @Service
-//@Component
+@Component
 public class EntitySyncService {
 
 	Logger logger = LoggerFactory.getLogger(EntitySyncService.class);
@@ -54,7 +56,7 @@ public class EntitySyncService {
 	@Autowired
 	TSDBFactory tsdbFactory;
 
-//	@Scheduled(cron = "${cron_value_entity_sync}")
+	@Scheduled(cron = "${cron_value_entity_sync}")
 	public void syncEntitiesRollupRunConfiguration() {
 		List<RollupConfigurationStd> rollupConfigStdList = rollupConfigStdRepo.findAllByStatus(Constants.ACTIVE_STATUS);
 		logger.debug("Active configurations found : " + rollupConfigStdList.size());
