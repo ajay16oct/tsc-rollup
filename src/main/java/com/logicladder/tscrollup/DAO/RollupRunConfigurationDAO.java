@@ -21,7 +21,7 @@ public class RollupRunConfigurationDAO {
 
 	public List<RollupRunConfiguration> findMatchingRollupConfig(RollupRunConfiguration rollupRunConfig) {
 		String sql = "select id, entity_id, layout_id, source_or_load, rollup_source FROM rollup_run_configuration where entity_id = "
-				+ rollupRunConfig.getEntityId() + " AND rollup_interval_key = '" + rollupRunConfig.getRollupIntervalKey()
+				+ rollupRunConfig.getEntityId() + " AND interval_key = '" + rollupRunConfig.getRollupIntervalKey()
 				+ "' AND source_or_load = '" + rollupRunConfig.getSourceLoad() + "' AND parameter_std_id = "
 				+ rollupRunConfig.getParameterStd().getId();
 

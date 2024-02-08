@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import javax.persistence.CascadeType;
 import javax.persistence.Column;
 import javax.persistence.Entity;
+import javax.persistence.FetchType;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
@@ -46,8 +47,8 @@ public class RollupRunHistory {
 
 	@Column(name = "status")
 	private String status;
-	
-    @OneToOne(mappedBy = "rollupRunHistory", cascade = CascadeType.ALL, orphanRemoval = true)
-    private RollupDeviceRunHistory rollupDeviceRunHistories;
+
+	@OneToOne(mappedBy = "rollupRunHistory", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
+	private RollupDeviceRunHistory rollupDeviceRunHistories;
 
 }

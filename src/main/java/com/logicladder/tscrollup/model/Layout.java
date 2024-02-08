@@ -2,6 +2,7 @@ package com.logicladder.tscrollup.model;
 
 import java.util.List;
 
+import javax.persistence.FetchType;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
@@ -40,7 +41,7 @@ public class Layout {
 
 	private Long lastUpdatedBy;
 
-	@OneToMany
+	@OneToMany(fetch = FetchType.EAGER)
 	@JoinColumn(name = "layout_id", referencedColumnName = "id")
 	private List<Entities> entities;
 

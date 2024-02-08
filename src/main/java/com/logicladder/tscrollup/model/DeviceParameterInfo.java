@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 
 import javax.persistence.Column;
 import javax.persistence.Entity;
+import javax.persistence.FetchType;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
@@ -40,7 +41,7 @@ public class DeviceParameterInfo {
 	@JoinColumn(name = "device_id", referencedColumnName = "id")
 	private Device device;
 
-	@OneToOne
+	@OneToOne(fetch = FetchType.EAGER)
 	@JoinColumn(name = "parameter_std_id", referencedColumnName = "id")
 	private ParameterStd parameterStd;
 

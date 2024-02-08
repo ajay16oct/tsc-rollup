@@ -28,7 +28,7 @@ public class RollupController {
 	@PostMapping("/rollup/entity/sync")
 	public ResponseEntity<?> syncEntitiesRollupRunConfiguration() {
 		logger.info("entity sync request recived from api");
-		entitySyncService.syncEntitiesRollupRunConfiguration();
+		entitySyncService.syncLayoutRollupRunConfiguration();
 		return ResponseEntity.ok(true);
 	}
 

@@ -1,10 +1,11 @@
 package com.logicladder.tscrollup.model;
 
-import java.util.List;
+import java.util.Set;
 
 import javax.persistence.CascadeType;
 import javax.persistence.Column;
 import javax.persistence.Entity;
+import javax.persistence.FetchType;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
@@ -80,7 +81,7 @@ public class RollupRunConfiguration {
 	@Column(name = "status")
 	private String status;
 
-	@OneToMany(mappedBy = "rollupRunConfiguration", cascade = CascadeType.ALL, orphanRemoval = true)
-	private List<RollupDeviceRunHistory> rollupDeviceRunHistory;
+	@OneToMany(mappedBy = "rollupRunConfiguration", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
+	private Set<RollupDeviceRunHistory> rollupDeviceRunHistory;
 
 }

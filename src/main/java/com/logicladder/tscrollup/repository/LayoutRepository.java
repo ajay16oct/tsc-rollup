@@ -8,7 +8,7 @@ import com.logicladder.tscrollup.model.Layout;
 
 public interface LayoutRepository extends JpaRepository<Layout, Long> {
 
-	List<Layout> findAllByStatus(String status);
+	List<Layout> findAllByStatusAndIsDefault(String status, boolean isDefault);
 
 	List<Layout> findByIdAndStatus(Long layoutID, String activeStatus);
 

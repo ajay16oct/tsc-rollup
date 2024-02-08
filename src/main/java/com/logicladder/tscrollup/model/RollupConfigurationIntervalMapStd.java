@@ -2,6 +2,7 @@ package com.logicladder.tscrollup.model;
 
 import javax.persistence.Column;
 import javax.persistence.Entity;
+import javax.persistence.FetchType;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
@@ -27,7 +28,7 @@ public class RollupConfigurationIntervalMapStd {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
-	@OneToOne
+	@OneToOne(fetch = FetchType.EAGER)
 	@JoinColumn(name = "rollup_configuration_std_id", referencedColumnName = "id")
 	private RollupConfigurationStd rollupConfigStd;
 

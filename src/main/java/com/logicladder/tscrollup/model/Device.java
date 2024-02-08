@@ -5,6 +5,7 @@ import java.util.Set;
 
 import javax.persistence.Column;
 import javax.persistence.Entity;
+import javax.persistence.FetchType;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
@@ -62,9 +63,6 @@ public class Device {
 	@Column(name = "serial_no")
 	private String serialNo;
 
-	@Column(name = "data_status")
-	private String dataStatus;
-
 	@Column(name = "working_status")
 	private String workingStatus;
 
@@ -89,7 +87,7 @@ public class Device {
 	@Column(name = "last_updated_by")
 	private Long lastUpdatedBy;
 
-	@OneToMany(mappedBy = "device")
+	@OneToMany(mappedBy = "device", fetch = FetchType.EAGER)
 	@Where(clause = "is_deleted != true")
 	private Set<DeviceParameterInfo> deviceParameterList;
 }

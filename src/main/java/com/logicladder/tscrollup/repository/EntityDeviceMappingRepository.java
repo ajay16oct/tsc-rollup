@@ -10,6 +10,6 @@ import com.logicladder.tscrollup.model.EntityDeviceMapping;
 public interface EntityDeviceMappingRepository extends JpaRepository<EntityDeviceMapping, Long> {
 
 	@Cacheable("entityDeviceMap")
-	List<EntityDeviceMapping> findByEntities_IdAndPropertiesIsNotEmpty(Long id);
+	List<EntityDeviceMapping> findByEntities_Id(Long entityId);
 
 }

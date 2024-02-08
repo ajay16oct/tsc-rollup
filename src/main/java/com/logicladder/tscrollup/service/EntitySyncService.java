@@ -57,10 +57,10 @@ public class EntitySyncService {
 	TSDBFactory tsdbFactory;
 
 	@Scheduled(cron = "${cron_value_entity_sync}")
-	public void syncEntitiesRollupRunConfiguration() {
+	public void syncLayoutRollupRunConfiguration() {
 		List<RollupConfigurationStd> rollupConfigStdList = rollupConfigStdRepo.findAllByStatus(Constants.ACTIVE_STATUS);
 		logger.debug("Active configurations found : " + rollupConfigStdList.size());
-		List<Layout> layoutList = layoutRepo.findAllByStatus(Constants.ACTIVE_STATUS);
+		List<Layout> layoutList = layoutRepo.findAllByStatusAndIsDefault(Constants.ACTIVE_STATUS, true);
 
 		logger.debug("Number of Active Layouts Found : " + layoutList.size());
 		if (layoutList != null) {
@@ -102,7 +102,7 @@ public class EntitySyncService {
 
 			Collections.sort(entityHolderList);
 
-			List<RollupConfigurationIntervalMapStd> rollupIntervalList = rollupConfigStd.getRollupConfigInterval();
+			Set<RollupConfigurationIntervalMapStd> rollupIntervalList = rollupConfigStd.getRollupConfigInterval();
 			for (RollupConfigurationIntervalMapStd rollupInterval : rollupIntervalList) {
 				for (EntityRollupHolderDTO entityHolder : entityHolderList) {
 					generateRollupRunConfiguration(entityHolder, rollupConfigStd, rollupInterval);
@@ -239,12 +239,12 @@ public class EntitySyncService {
 		boolean foundSource = false;
 		boolean foundLoad = false;
 
-		List<EntityDeviceMapping> entityRollupDeviceMappings = entityDeviceMappingRepository
-				.findByEntities_IdAndPropertiesIsNotEmpty(entity.getId());
+		List<EntityDeviceMapping> entityDeviceMappingList = entityDeviceMappingRepository
+				.findByEntities_Id(entity.getId());
 
-		if (entityRollupDeviceMappings != null) {
-			for (EntityDeviceMapping entityRollupDeviceMapping : entityRollupDeviceMappings) {
-				List<EntityDeviceMappingProperties> deviceMappedProperties = entityRollupDeviceMapping.getProperties();
+		if (entityDeviceMappingList != null) {
+			for (EntityDeviceMapping entityDeviceMapping : entityDeviceMappingList) {
+				List<EntityDeviceMappingProperties> deviceMappedProperties = entityDeviceMapping.getProperties();
 
 				for (EntityDeviceMappingProperties deviceMappedProperty : deviceMappedProperties) {
 
@@ -268,8 +268,7 @@ public class EntitySyncService {
 	}
 
 	private boolean rollupParameterExistsInEntity(Long entityId, Long rollupParamStdId) {
-		List<EntityDeviceMapping> attachedDeviceList = entityDeviceMappingRepository
-				.findByEntities_IdAndPropertiesIsNotEmpty(entityId);
+		List<EntityDeviceMapping> attachedDeviceList = entityDeviceMappingRepository.findByEntities_Id(entityId);
 		if (!attachedDeviceList.isEmpty()) {
 			for (EntityDeviceMapping attachedDevice : attachedDeviceList) {
 				Set<DeviceParameterInfo> deviceParams = attachedDevice.getDevice().getDeviceParameterList();
@@ -315,8 +314,8 @@ public class EntitySyncService {
 			rollupRunConfigurationRepository.save(rollupRunConfiguration);
 
 //			Creating TSDB Metric for first Time
-//			tsdbFactory.createAndPostTSDBMetric(rollupRunConfiguration.getOrgId(),
-//					rollupRunConfiguration.getParameterStd().getParamKey(), rollupRunConfiguration.getIntervalKey());
+			tsdbFactory.createAndPostTSDBMetric(rollupRunConfiguration.getOrgId(),
+					rollupRunConfiguration.getParameterStd().getParamKey(), rollupRunConfiguration.getIntervalKey());
 		} else {
 			logger.info("Skipping to add rollup Run Config as it exists for entity ID : "
 					+ rollupRunConfiguration.getEntityId());
