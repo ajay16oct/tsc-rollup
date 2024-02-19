@@ -36,7 +36,7 @@ public class RollupConfigurationIntervalMapStd {
 	private String intervalKey;
 
 	@Column(name = "rollup_interval_key")
-	private String rollupIntervalKey;
+	private String rollupSourceIntervalKey;
 
 	@Column(name = "interval_order")
 	private Integer intervalOrder;
