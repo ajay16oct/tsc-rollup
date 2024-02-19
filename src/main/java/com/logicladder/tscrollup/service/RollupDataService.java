@@ -105,38 +105,28 @@ public class RollupDataService {
 	public void processEntityData(Long layoutID) {
 		logger.info("Starting rollup data Service");
 
-		Comparator<RollupRunConfiguration> comparator = Comparator
-				.comparingInt(RollupRunConfiguration::getIntervalOrder)
-				.thenComparingInt(RollupRunConfiguration::getProcessOrder);
-
+		List<Layout> layoutList = null;
 		if (layoutID == null) {
-
-			List<Layout> layoutList = layoutRepo.findAllByStatusAndIsDefault(Constants.ACTIVE_STATUS, true);
-			logger.info("Active layouts found []: " + layoutList.size());
-
-			for (Layout layout : layoutList) {
-				List<RollupRunConfiguration> rollupRunConfigurationList = rollupRunConfigRepo
-						.findByLayoutIdAndStatus(layout.getId(), Constants.ACTIVE_STATUS);
-				logger.info("Rollup Configurations found : " + rollupRunConfigurationList.size() + " for layout ID : "
-						+ layout.getId());
-
-				if (!rollupRunConfigurationList.isEmpty()) {
-					Collections.sort(rollupRunConfigurationList, comparator);
-					processrollupRunConfig(rollupRunConfigurationList);
-				}
-			}
+			layoutList = layoutRepo.findAllByStatusAndIsDefault(Constants.ACTIVE_STATUS, true);
+		} else {
+			layoutList = layoutRepo.findByIdAndStatus(layoutID, Constants.ACTIVE_STATUS);
 		}
 
-		if (layoutID != null) {
-			List<RollupRunConfiguration> layoutRollupRunConfigurationList = rollupRunConfigRepo
-					.findByLayoutIdAndStatus(layoutID, Constants.ACTIVE_STATUS);
-			if (!layoutRollupRunConfigurationList.isEmpty()) {
-				logger.debug("Total active rollup Configurations found : " + layoutRollupRunConfigurationList.size());
-				Collections.sort(layoutRollupRunConfigurationList, comparator);
-				processrollupRunConfig(layoutRollupRunConfigurationList);
+		logger.info("Active layouts found []: " + layoutList.size());
 
-			} else {
-				logger.debug("No Active run configurations found for layoutID : " + layoutID);
+		for (Layout layout : layoutList) {
+			List<RollupRunConfiguration> rollupRunConfigurationList = rollupRunConfigRepo
+					.findByLayoutIdAndStatus(layout.getId(), Constants.ACTIVE_STATUS);
+			logger.info("No of Rollup Configurations found : {} for layoutId : {}", rollupRunConfigurationList.size(),
+					layout.getId());
+
+			if (!rollupRunConfigurationList.isEmpty()) {
+				Comparator<RollupRunConfiguration> comparator = Comparator
+						.comparingInt(RollupRunConfiguration::getIntervalOrder)
+						.thenComparingInt(RollupRunConfiguration::getProcessOrder);
+				Collections.sort(rollupRunConfigurationList, comparator);
+
+				processrollupRunConfig(rollupRunConfigurationList);
 			}
 		}
 	}
@@ -144,42 +134,31 @@ public class RollupDataService {
 	private void processrollupRunConfig(List<RollupRunConfiguration> rollupRunConfigList) {
 
 		for (RollupRunConfiguration rollupRunConfig : rollupRunConfigList) {
-
-//			TODO
-//			Temporary Check
-//			To be removed later
-			if (rollupRunConfig.getIntervalKey().equalsIgnoreCase(Constants.SHIFT_INTERVAL)) {
-				logger.debug("Skipping Shift Rollup calculation for Config ID " + rollupRunConfig.getId());
-				continue;
-			}
-
-			logger.info(" [Rollup] Calculating rollup for entity ID : " + rollupRunConfig.getEntityId()
-					+ "and Rollup Configuration ID : " + rollupRunConfig.getId());
+			logger.info("Running rollup for entityId : " + rollupRunConfig.getEntityId() + "and rollupRunConfigId : "
+					+ rollupRunConfig.getId());
 
 			RollupRunHistoryDTO rollupRunHistoryDTO = getStartAndEndTime(rollupRunConfig);
 
-			if (rollupRunHistoryDTO.getStartTime() == null || rollupRunHistoryDTO.getEndTime() == null) {
-				logger.info("Devices data not updated for Config " + rollupRunConfig.getId());
-				continue;
-			}
-
-			logger.info("For rollup run Config ID : " + rollupRunConfig.getId() + " StartTime is : "
-					+ rollupRunHistoryDTO.getStartTime() + " and EndTime is : " + rollupRunHistoryDTO.getEndTime());
-
-			List<EntityParameterDataRequest> rollupEntityRequestList = prepareEntityRequestsForRollup(rollupRunConfig,
-					rollupRunHistoryDTO.getStartTime(), rollupRunHistoryDTO.getEndTime());
-
-			boolean status = getEntityDataAndPostToTSDB(rollupEntityRequestList, rollupRunConfig);
-
-			if (status) {
-				handleSuccessfulTSDBPersist(rollupRunConfig, rollupRunHistoryDTO);
-
+			if (rollupRunHistoryDTO == null) {
+				logger.info("Devices data not updated for rollupRunConfigId " + rollupRunConfig.getId());
 			} else {
-				logger.error("Error generating rollup for entityID " + rollupRunConfig.getEntityId());
-				return;
+				logger.info("For rollup run Config ID : " + rollupRunConfig.getId() + " StartTime is : "
+						+ rollupRunHistoryDTO.getStartTime() + " and EndTime is : " + rollupRunHistoryDTO.getEndTime());
 
+				List<EntityParameterDataRequest> rollupEntityRequestList = prepareEntityRequestsForRollup(
+						rollupRunConfig, rollupRunHistoryDTO.getStartTime(), rollupRunHistoryDTO.getEndTime());
+
+				boolean status = getEntityDataAndPostToTSDB(rollupEntityRequestList, rollupRunConfig);
+
+				if (status) {
+					handleSuccessfulTSDBPersist(rollupRunConfig, rollupRunHistoryDTO);
+
+				} else {
+					logger.error("Error generating rollup for entityID " + rollupRunConfig.getEntityId());
+					return;
+
+				}
 			}
-
 		}
 	}
 
@@ -282,113 +261,93 @@ public class RollupDataService {
 	}
 
 	private RollupRunHistoryDTO getStartAndEndTime(RollupRunConfiguration rollupRunConfig) {
-
-		LocalDateTime startTime = null;
-		LocalDateTime endTime = null;
-
-		RollupRunHistoryDTO rollupRunHistoryDTO = new RollupRunHistoryDTO();
-
 		if (rollupRunConfig.getRollupSrc().equalsIgnoreCase(Constants.ROLLUP_SRC_DEVICE)) {
-			List<RollupDeviceRunHistoryDTO> rollupDeviceRunHistoryDTOList = generateDeviceRunHistoryDTOList(
-					rollupRunConfig);
-
-			if (!rollupDeviceRunHistoryDTOList.isEmpty()) {
-				startTime = Collections.min(rollupDeviceRunHistoryDTOList,
-						Comparator.comparing(RollupDeviceRunHistoryDTO::getGeneratedFrom)).getGeneratedFrom();
-				endTime = Collections.max(rollupDeviceRunHistoryDTOList,
-						Comparator.comparing(RollupDeviceRunHistoryDTO::getGeneratedUpto)).getGeneratedUpto();
-
-				setRollupRunHistoryDTOProperties(rollupRunHistoryDTO, rollupRunConfig, rollupDeviceRunHistoryDTOList,
-						startTime, endTime);
-
-				return rollupRunHistoryDTO;
-			}
-
+			return getStartAndEndTimeForDeviceSource(rollupRunConfig);
 		} else if (rollupRunConfig.getRollupSrc().equalsIgnoreCase(Constants.ROLLUP_SRC_ROLLUP)) {
-
-			List<RollupRunHistory> rollupRunHistoryList = rollupRunHistoryDAO
-					.getRollupRunHistory(rollupRunConfig.getId(), true, null);
-
-			List<RollupRunConfiguration> rollupConfigList = rollupRunConfigDAO
-					.findMatchingRollupConfig(rollupRunConfig);
-
-			List<RollupRunHistory> runHistoryList = new ArrayList<RollupRunHistory>();
-
-			if (rollupRunHistoryList.isEmpty()) {
-
-				for (RollupRunConfiguration runConfig : rollupConfigList) {
-					runHistoryList.addAll(rollupRunHistoryDAO.getRollupRunHistory(runConfig.getId(), false, null));
-				}
-
-			} else {
-
-				String lastRunAt = String.valueOf(rollupRunHistoryList.get(0).getRunAt());
-				for (RollupRunConfiguration matchingConfig : rollupConfigList) {
-					runHistoryList
-							.addAll(rollupRunHistoryDAO.getRollupRunHistory(matchingConfig.getId(), false, lastRunAt));
-				}
-			}
-
-			if (!runHistoryList.isEmpty()) {
-				startTime = Collections.min(runHistoryList, Comparator.comparing(RollupRunHistory::getGeneratedFrom))
-						.getGeneratedFrom();
-				endTime = Collections.max(runHistoryList, Comparator.comparing(RollupRunHistory::getGeneratedUpto))
-						.getGeneratedUpto();
-
-				rollupRunHistoryDTO.setRollupRunAt(LocalDateTime.now());
-				rollupRunHistoryDTO.setStartTime(truncateTime(startTime, rollupRunConfig));
-				rollupRunHistoryDTO.setEndTime(endTime);
-				rollupRunHistoryDTO.setRollupRunConfiguration(rollupRunConfig);
-
-				return rollupRunHistoryDTO;
-			}
-
+			return getStartAndTimeForRollupSource(rollupRunConfig);
 		} else if (rollupRunConfig.getRollupSrc().equalsIgnoreCase(Constants.ROLLUP_SRC_CHILDROLLUP)) {
-			List<RollupRunConfiguration> childRollupConfigList = rollupRunConfigRepo
-					.findByParentEntityIdAndIntervalKeyAndParameterStd_Id(rollupRunConfig.getEntityId(),
-							rollupRunConfig.getIntervalKey(), rollupRunConfig.getParameterStd().getId());
+			return getStartAndEndTimeForChildRollupSource(rollupRunConfig);
+		} else {
+			logger.warn("Invalid rollupSrc:{} for rollupRunConfigId:{}", rollupRunConfig.getRollupSrc(),
+					rollupRunConfig.getId());
+			return null;
+		}
+	}
 
-			List<RollupRunHistory> rollupRunHistory = rollupRunHistoryDAO.getRollupRunHistory(rollupRunConfig.getId(),
-					true, null);
+	private RollupRunHistoryDTO getStartAndEndTimeForChildRollupSource(RollupRunConfiguration rollupRunConfig) {
+		List<RollupRunConfiguration> childRollupConfigList = rollupRunConfigRepo
+				.findByParentEntityIdAndIntervalKeyAndParameterStd_Id(rollupRunConfig.getEntityId(),
+						rollupRunConfig.getIntervalKey(), rollupRunConfig.getParameterStd().getId());
 
-			List<RollupRunHistory> childRunHistoryList = new ArrayList<>();
+		return getStartAndEndTimeFromRollupRunHistory(rollupRunConfig, childRollupConfigList);
+	}
 
-			if (rollupRunHistory.isEmpty()) {
+	private RollupRunHistoryDTO getStartAndTimeForRollupSource(RollupRunConfiguration rollupRunConfig) {
+		List<RollupRunConfiguration> rollupConfigList = rollupRunConfigDAO.findMatchingRollupConfig(rollupRunConfig);
 
-				for (RollupRunConfiguration childRollupConfig : childRollupConfigList) {
-					childRunHistoryList
-							.addAll(rollupRunHistoryDAO.getRollupRunHistory(childRollupConfig.getId(), false, null));
-				}
+		return getStartAndEndTimeFromRollupRunHistory(rollupRunConfig, rollupConfigList);
+	}
 
-			} else {
+	private RollupRunHistoryDTO getStartAndEndTimeFromRollupRunHistory(RollupRunConfiguration rollupRunConfig,
+			List<RollupRunConfiguration> rollupConfigList) {
+		List<RollupRunHistory> runHistoryList = new ArrayList<RollupRunHistory>();
 
-				String lastRunAt = String.valueOf(rollupRunHistory.get(0).getRunAt());
-				for (RollupRunConfiguration childRollupConfig : childRollupConfigList) {
-					childRunHistoryList.addAll(
-							rollupRunHistoryDAO.getRollupRunHistory(childRollupConfig.getId(), false, lastRunAt));
-				}
+		List<RollupRunHistory> rollupRunHistoryList = rollupRunHistoryDAO.getRollupRunHistory(rollupRunConfig.getId(),
+				true, null);
+
+		if (rollupRunHistoryList.isEmpty()) {
+
+			for (RollupRunConfiguration runConfig : rollupConfigList) {
+				runHistoryList.addAll(rollupRunHistoryDAO.getRollupRunHistory(runConfig.getId(), false, null));
 			}
 
-			if (!childRunHistoryList.isEmpty()) {
-				startTime = Collections
-						.min(childRunHistoryList, Comparator.comparing(RollupRunHistory::getGeneratedFrom))
-						.getGeneratedFrom();
-				endTime = Collections.max(childRunHistoryList, Comparator.comparing(RollupRunHistory::getGeneratedUpto))
-						.getGeneratedUpto();
+		} else {
 
-				rollupRunHistoryDTO.setRollupRunAt(LocalDateTime.now());
-				rollupRunHistoryDTO.setStartTime(truncateTime(startTime, rollupRunConfig));
-				rollupRunHistoryDTO.setEndTime(endTime);
-				rollupRunHistoryDTO.setRollupRunConfiguration(rollupRunConfig);
-
-				return rollupRunHistoryDTO;
+			String lastRunAt = String.valueOf(rollupRunHistoryList.get(0).getRunAt());
+			for (RollupRunConfiguration matchingConfig : rollupConfigList) {
+				runHistoryList
+						.addAll(rollupRunHistoryDAO.getRollupRunHistory(matchingConfig.getId(), false, lastRunAt));
 			}
 		}
 
-		return rollupRunHistoryDTO;
+		if (!runHistoryList.isEmpty()) {
+			LocalDateTime startTime = Collections
+					.min(runHistoryList, Comparator.comparing(RollupRunHistory::getGeneratedFrom)).getGeneratedFrom();
+			LocalDateTime endTime = Collections
+					.max(runHistoryList, Comparator.comparing(RollupRunHistory::getGeneratedUpto)).getGeneratedUpto();
 
+			RollupRunHistoryDTO rollupRunHistoryDTO = new RollupRunHistoryDTO();
+			rollupRunHistoryDTO.setRollupRunAt(LocalDateTime.now());
+			rollupRunHistoryDTO.setStartTime(truncateTime(startTime, rollupRunConfig));
+			rollupRunHistoryDTO.setEndTime(endTime);
+			rollupRunHistoryDTO.setRollupRunConfiguration(rollupRunConfig);
+
+			return rollupRunHistoryDTO;
+		} else {
+			return null;
+		}
 	}
 
+	private RollupRunHistoryDTO getStartAndEndTimeForDeviceSource(RollupRunConfiguration rollupRunConfig) {
+		List<RollupDeviceRunHistoryDTO> rollupDeviceRunHistoryDTOList = generateDeviceRunHistoryDTOList(
+				rollupRunConfig);
+
+		if (!rollupDeviceRunHistoryDTOList.isEmpty()) {
+			LocalDateTime startTime = Collections.min(rollupDeviceRunHistoryDTOList,
+					Comparator.comparing(RollupDeviceRunHistoryDTO::getGeneratedFrom)).getGeneratedFrom();
+			LocalDateTime endTime = Collections.max(rollupDeviceRunHistoryDTOList,
+					Comparator.comparing(RollupDeviceRunHistoryDTO::getGeneratedUpto)).getGeneratedUpto();
+
+			RollupRunHistoryDTO rollupRunHistoryDTO = getRollupRunHistoryDTOProperties(rollupRunConfig,
+					rollupDeviceRunHistoryDTOList, startTime, endTime);
+
+			return rollupRunHistoryDTO;
+		} else {
+			return null;
+		}
+	}
+
+	// TODO handle add/removal of devices
 	private List<RollupDeviceRunHistoryDTO> generateDeviceRunHistoryDTOList(RollupRunConfiguration rollupRunConfig) {
 		List<RollupDeviceRunHistoryDTO> rollupDeviceRunHistoryDTOList = new ArrayList<>();
 		LocalDateTime lastDataAt;
@@ -412,7 +371,6 @@ public class RollupDataService {
 							logger.debug("Parameter data not updated for device ID "
 									+ entityDeviceMapping.getDevice().getId() + " and parameter ID "
 									+ deviceParameter.getId());
-							continue;
 						} else {
 							RollupDeviceRunHistoryDTO rollupDeviceRunHistoryDTO = createRollupDeviceRunHistoryDTO(
 									entityDeviceMapping, deviceParameter, lastDataAt);
@@ -477,14 +435,16 @@ public class RollupDataService {
 		return rollupDeviceRunHistoryDTO;
 	}
 
-	private void setRollupRunHistoryDTOProperties(RollupRunHistoryDTO rollupRunHistoryDTO,
-			RollupRunConfiguration rollupRunConfig, List<RollupDeviceRunHistoryDTO> rollupDeviceRunHistoryDTOList,
-			LocalDateTime startTime, LocalDateTime endTime) {
+	private RollupRunHistoryDTO getRollupRunHistoryDTOProperties(RollupRunConfiguration rollupRunConfig,
+			List<RollupDeviceRunHistoryDTO> rollupDeviceRunHistoryDTOList, LocalDateTime startTime,
+			LocalDateTime endTime) {
+		RollupRunHistoryDTO rollupRunHistoryDTO = new RollupRunHistoryDTO();
 		rollupRunHistoryDTO.setRollupRunAt(LocalDateTime.now());
 		rollupRunHistoryDTO.setStartTime(truncateTime(startTime, rollupRunConfig));
 		rollupRunHistoryDTO.setEndTime(endTime);
 		rollupRunHistoryDTO.setRollupRunConfiguration(rollupRunConfig);
 		rollupRunHistoryDTO.setRollupDeviceRunHistory(rollupDeviceRunHistoryDTOList);
+		return rollupRunHistoryDTO;
 	}
 
 	private LocalDateTime truncateTime(LocalDateTime time, RollupRunConfiguration rollupConfig) {
@@ -643,35 +603,28 @@ public class RollupDataService {
 
 	private List<EntityParameterDataRequest> prepareEntityRequestsForRollup(RollupRunConfiguration rollupRunConfig,
 			LocalDateTime startTime, LocalDateTime endTime) {
-		List<EntityParameterDataRequest> rollupEntityRequestList = new ArrayList<>();
-
-		Duration totalDuration = Duration.between(startTime, endTime);
-
-		Duration interval = null;
+		Duration dataInterval = null;
+		Duration nextInterval = null;
 
 		switch (rollupRunConfig.getIntervalKey().toUpperCase()) {
 		case Constants.HOUR_INTERVAL:
-			if (totalDuration.toDays() > 1) {
-				interval = Duration.of(1, ChronoUnit.DAYS);
-			}
+			dataInterval = Duration.of(1, ChronoUnit.DAYS);
+			nextInterval = dataInterval;
 			break;
 
 		case Constants.DAY_INTERVAL:
-			if (totalDuration.toDays() > 30) {
-				interval = Duration.of(1, ChronoUnit.MONTHS);
-			}
+			dataInterval = Duration.of(1, ChronoUnit.MONTHS);
+			nextInterval = dataInterval;
 			break;
 
 		case Constants.MONTH_INTERVAL:
-			if (totalDuration.toDays() > 365) {
-				interval = Duration.of(1, ChronoUnit.YEARS);
-			}
+			dataInterval = Duration.of(1, ChronoUnit.YEARS);
+			nextInterval = dataInterval;
 			break;
 
 		case Constants.YEAR_INTERVAL:
-			if (totalDuration.toDays() > 3650) {
-				interval = Duration.of(10, ChronoUnit.YEARS);
-			}
+			dataInterval = Duration.of(10, ChronoUnit.YEARS);
+			nextInterval = dataInterval;
 			break;
 
 		case Constants.SHIFT_INTERVAL:
@@ -691,7 +644,9 @@ public class RollupDataService {
 			} else {
 				throw new IllegalArgumentException("Invalid start and end time for shift interval.");
 			}
-			interval = Duration.ofHours(duration.getHour()).plusMinutes(duration.getMinute());
+
+			dataInterval = Duration.ofHours(duration.getHour()).plusMinutes(duration.getMinute());
+			nextInterval = Duration.of(1, ChronoUnit.DAYS);
 
 			break;
 
@@ -699,34 +654,23 @@ public class RollupDataService {
 			throw new IllegalArgumentException("Invalid interval key: " + rollupRunConfig.getIntervalKey());
 		}
 
-		if (interval != null) {
-			LocalDateTime currentStartTime = startTime;
+		List<EntityParameterDataRequest> rollupEntityRequestList = new ArrayList<>();
+		LocalDateTime currentStartTime = startTime;
 
-			while (currentStartTime.isBefore(endTime)) {
-				LocalDateTime currentEndTime = currentStartTime.plus(interval);
-				if (currentEndTime.isAfter(endTime)) {
-					currentEndTime = endTime;
-				}
-
-				EntityParameterDataRequest rollupEntityRequest = prepareEntityRequestForRollup(rollupRunConfig,
-						currentStartTime, currentEndTime);
-				rollupEntityRequestList.add(rollupEntityRequest);
-				if (rollupRunConfig.getIntervalKey().equalsIgnoreCase(Constants.SHIFT_INTERVAL)) {
-					currentStartTime.plusDays(1l);
-				} else {
-					currentStartTime = currentEndTime;
-				}
+		while (currentStartTime.isBefore(endTime)) {
+			LocalDateTime currentEndTime = currentStartTime.plus(dataInterval);
+			if (currentEndTime.isAfter(endTime)) {
+				currentEndTime = endTime;
 			}
 
-			return rollupEntityRequestList;
+			EntityParameterDataRequest rollupEntityRequest = prepareEntityRequestForRollup(rollupRunConfig,
+					currentStartTime, currentEndTime);
+			rollupEntityRequestList.add(rollupEntityRequest);
 
-		} else {
-
-			EntityParameterDataRequest rollupEntityRequest = prepareEntityRequestForRollup(rollupRunConfig, startTime,
-					endTime);
-			return Collections.singletonList(rollupEntityRequest);
-
+			currentStartTime = currentStartTime.plus(nextInterval);
 		}
+
+		return rollupEntityRequestList;
 
 	}
 
