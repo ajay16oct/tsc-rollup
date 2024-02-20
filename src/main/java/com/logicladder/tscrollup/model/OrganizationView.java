@@ -35,6 +35,6 @@ public class OrganizationView {
 	private TimezoneView timeZone;
 
 	@Column(name = "status")
-	private Boolean status;
+	private String status;
 
 }
