@@ -56,11 +56,11 @@ public class EntitySyncService {
 	@Autowired
 	TSDBFactory tsdbFactory;
 
-	@Scheduled(cron = "${cron_value_entity_sync}")
+//	@Scheduled(cron = "${cron_value_entity_sync}")
 	public void syncLayoutRollupRunConfiguration() {
 		List<RollupConfigurationStd> rollupConfigStdList = rollupConfigStdRepo.findAllByStatus(Constants.ACTIVE_STATUS);
 		logger.debug("Active configurations found : " + rollupConfigStdList.size());
-		List<Layout> layoutList = layoutRepo.findAllByStatusAndIsDefault(Constants.ACTIVE_STATUS, true);
+		List<Layout> layoutList = layoutRepo.findAllByStatus(Constants.ACTIVE_STATUS);
 
 		logger.debug("Number of Active Layouts Found : " + layoutList.size());
 		if (layoutList != null) {
@@ -327,7 +327,7 @@ public class EntitySyncService {
 		}
 	}
 
-	//@TODO create unique key
+	// @TODO create unique key
 	private boolean checkRollupRunConfigurationDoesNotExist(RollupRunConfiguration rollupRunConfiguration) {
 		return rollupRunConfigurationRepository
 				.findByEntityIdAndLayoutIdAndRollupConfigStd_IdAndSourceLoadAndProcessOrderAndIntervalKeyAndShiftDataAndStatus(

@@ -96,7 +96,7 @@ public class RollupDataService {
 	@Autowired
 	RollupRunHistoryDAO rollupRunHistoryDAO;
 
-	@Scheduled(cron = "${cron_value_rollup_service}")
+//	@Scheduled(cron = "${cron_value_rollup_service}")
 	public void startRollupDataService() {
 		processEntityData(null);
 
@@ -107,7 +107,7 @@ public class RollupDataService {
 
 		List<Layout> layoutList = null;
 		if (layoutID == null) {
-			layoutList = layoutRepo.findAllByStatusAndIsDefault(Constants.ACTIVE_STATUS, true);
+			layoutList = layoutRepo.findAllByStatus(Constants.ACTIVE_STATUS);
 		} else {
 			layoutList = layoutRepo.findByIdAndStatus(layoutID, Constants.ACTIVE_STATUS);
 		}
@@ -126,12 +126,12 @@ public class RollupDataService {
 						.thenComparingInt(RollupRunConfiguration::getProcessOrder);
 				Collections.sort(rollupRunConfigurationList, comparator);
 
-				processrollupRunConfig(rollupRunConfigurationList);
+				processRollupRunConfig(rollupRunConfigurationList);
 			}
 		}
 	}
 
-	private void processrollupRunConfig(List<RollupRunConfiguration> rollupRunConfigList) {
+	private void processRollupRunConfig(List<RollupRunConfiguration> rollupRunConfigList) {
 
 		for (RollupRunConfiguration rollupRunConfig : rollupRunConfigList) {
 			logger.info("Running rollup for entityId : " + rollupRunConfig.getEntityId() + "and rollupRunConfigId : "
