@@ -37,7 +37,7 @@ public class TSDBFactory {
 				long time1 = System.currentTimeMillis();
 				ResponseEntity<String> response = tsdbService.postData(preparedDataForTSDB);
 				long time2 = System.currentTimeMillis();
-				logger.info("Time(ms) taken by tsdb to persist: {}", time2 - time1);
+				logger.info("Time taken by tsdb to persist:{} ms", time2 - time1);
 
 				if (response != null && response.getStatusCode().is2xxSuccessful()) {
 					logger.debug("Response code from db: {}", response.getStatusCodeValue());

@@ -11,7 +11,6 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 
@@ -59,18 +58,17 @@ public class EntitySyncService {
 //	@Scheduled(cron = "${cron_value_entity_sync}")
 	public void syncLayoutRollupRunConfiguration() {
 		List<RollupConfigurationStd> rollupConfigStdList = rollupConfigStdRepo.findAllByStatus(Constants.ACTIVE_STATUS);
-		logger.debug("Active configurations found : " + rollupConfigStdList.size());
+		logger.debug("Active rollup configurations:{}", rollupConfigStdList.size());
 		List<Layout> layoutList = layoutRepo.findAllByStatus(Constants.ACTIVE_STATUS);
 
-		logger.debug("Number of Active Layouts Found : " + layoutList.size());
+		logger.debug("Number of Active Layouts:{}", layoutList.size());
 		if (layoutList != null) {
 			for (Layout layout : layoutList) {
-				logger.info("Started processing rollup for Layout Id : " + layout.getId());
 				List<Entities> entities = layout.getEntities();
-				logger.info("Total entities found : " + entities.size());
+				logger.info("layoutId:{}, total entities:{}", layout.getId(), entities.size());
 
 				for (RollupConfigurationStd rollupConfigStd : rollupConfigStdList) {
-					logger.info("Processing Rollup Config Std ID : " + rollupConfigStd.getId());
+					logger.info("rollupConfigStdId:{}", rollupConfigStd.getId());
 					processRollupEntity(entities, rollupConfigStd);
 
 				}
@@ -89,16 +87,17 @@ public class EntitySyncService {
 				leafMap.remove(entity.getParent().getId());
 			}
 		}
+		logger.debug("leafMap size:{}", leafMap.size());
+
 		Map<Long, EntityRollupHolderDTO> entityHolderMap = new HashMap<>();
 		for (Entities leafEntity : leafMap.values()) {
-
 			preProcessLayoutEntities(leafEntity, 1, false, false, false, null, rollupConfigStd, entityHolderMap);
 		}
 
 		List<EntityRollupHolderDTO> entityHolderList = entityHolderMap.values().stream().collect(Collectors.toList());
 
 		if (!entityHolderList.isEmpty()) {
-			logger.info("Entity Holder List size : " + entityHolderList.size());
+			logger.info("entityHolderList size:{}", entityHolderList.size());
 
 			Collections.sort(entityHolderList);
 
@@ -115,7 +114,6 @@ public class EntitySyncService {
 			RollupConfigurationStd rollupConfigStd, RollupConfigurationIntervalMapStd rollupInterval) {
 
 		String rollupSource = getRollupSource(entityHolder, rollupInterval);
-		logger.info("Processing entity : " + entityHolder.getEntity().getId() + " for rollup source " + rollupSource);
 
 		if (rollupInterval.getIntervalKey().equalsIgnoreCase(Constants.SHIFT_INTERVAL)) {
 			processShiftDataList(entityHolder, rollupConfigStd, rollupInterval, rollupSource);
@@ -127,18 +125,25 @@ public class EntitySyncService {
 
 	private void createRollupConfig(EntityRollupHolderDTO entityHolder, RollupConfigurationStd rollupConfigStd,
 			RollupConfigurationIntervalMapStd rollupInterval, String rollupSource, ShiftData shift) {
+		logger.info(
+				"createRollupConfig entityId:{}, rollupConfigStdId:{}, rollupInterval:{}, rollupSource:{}, shiftKey:{}",
+				entityHolder.getEntity().getId(), rollupConfigStd.getId(), rollupInterval, rollupSource,
+				shift == null ? "" : shift.getShiftKey());
 
 		if (entityHolder.isSource()) {
+			logger.info("Creating for source");
 			createRollupRunConfiguration(entityHolder, rollupConfigStd, rollupInterval, Constants.SOURCE, rollupSource,
 					shift);
 		}
 
 		if (entityHolder.isLoad()) {
+			logger.info("Creating for load");
 			createRollupRunConfiguration(entityHolder, rollupConfigStd, rollupInterval, Constants.LOAD, rollupSource,
 					shift);
 		}
 
 		if (!entityHolder.isSource() && !entityHolder.isLoad()) {
+			logger.info("Creating for non source/load");
 			createRollupRunConfiguration(entityHolder, rollupConfigStd, rollupInterval, null, rollupSource, shift);
 		}
 	}
@@ -148,7 +153,7 @@ public class EntitySyncService {
 
 		List<ShiftData> shiftList = shiftDataRepository.findByOrgID(entityHolder.getEntity().getOrgId());
 		if (shiftList.isEmpty()) {
-			logger.debug("No Shift available for org Id : " + entityHolder.getEntity().getOrgId());
+			logger.debug("No Shift available for orgId:{}", entityHolder.getEntity().getOrgId());
 			return;
 		}
 		for (ShiftData shift : shiftList) {
@@ -175,11 +180,14 @@ public class EntitySyncService {
 	private void preProcessLayoutEntities(Entities entity, int order, boolean isRollupRequired, boolean isSource,
 			boolean isLoad, ShiftData shiftData, RollupConfigurationStd rollupConfigStd,
 			Map<Long, EntityRollupHolderDTO> entityHolderMap) {
+		logger.debug(
+				"preProcessLayoutEntities rollupConfigStd:{}, entityId:{}, order:{}, isRollupRequired:{}, isSource:{}, isLoad:{}",
+				rollupConfigStd.getId(), entity.getId(), order, isRollupRequired, isSource, isLoad);
 
 		boolean isRollupFromDevice = rollupParameterExistsInEntity(entity.getId(),
 				rollupConfigStd.getParamStd().getId());
-
-		EntityRollupHolderDTO entityRollupHolder = entityHolderMap.get(entity.getId());
+		logger.debug("entityId:{}, paramStdId:{}, rollupParameterExists:{}", entity.getId(),
+				rollupConfigStd.getParamStd().getId(), isRollupFromDevice);
 
 		if (isRollupFromDevice || isRollupRequired) {
 
@@ -192,15 +200,18 @@ public class EntitySyncService {
 				Map<String, Boolean> sourceLoadMap = getSourceOrLoad(entity);
 
 				if (sourceLoadMap.containsKey(Constants.SOURCE)) {
+					logger.debug("source device exists on entityId:{}", entity.getId());
 					isSource = sourceLoadMap.get(Constants.SOURCE);
 				}
 
 				if (sourceLoadMap.containsKey(Constants.LOAD)) {
+					logger.debug("load device exists on entityId:{}", entity.getId());
 					isLoad = sourceLoadMap.get(Constants.LOAD);
 				}
 
 			}
 
+			EntityRollupHolderDTO entityRollupHolder = entityHolderMap.get(entity.getId());
 			if (entityRollupHolder == null) {
 
 				entityRollupHolder = new EntityRollupHolderDTO(entity, isRollupRequired, order, isRollupFromDevice,
@@ -280,7 +291,8 @@ public class EntitySyncService {
 
 				if (deviceParams.stream()
 						.anyMatch(deviceParam -> deviceParam.getParameterStd().getId().equals(rollupParamStdId))) {
-					logger.info("Device found for entity ID: " + entityId);
+					logger.info("Device exists for entityId:{}, rollupParamStdId:{} on deviceId:{}", entityId,
+							rollupParamStdId, attachedDevice.getDevice().getId());
 
 					return true;
 
