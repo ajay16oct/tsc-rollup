@@ -1,4 +1,4 @@
-package com.logicladder.tscrollup.service;
+package com.logicladder.tscrollup.pojo;
 
 import java.time.LocalDateTime;
 

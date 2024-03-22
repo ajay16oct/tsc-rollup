@@ -1,4 +1,4 @@
-package com.logicladder.tscrollup.service;
+package com.logicladder.tscrollup.exceptionhandler;
 
 import java.lang.reflect.Method;
 

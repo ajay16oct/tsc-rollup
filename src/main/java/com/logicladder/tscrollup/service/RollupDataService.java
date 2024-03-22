@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 
 import com.logicladder.tscrollup.model.Layout;
+import com.logicladder.tscrollup.pojo.LayoutRollupRequest;
 import com.logicladder.tscrollup.repository.LayoutRepository;
 import com.logicladder.tscrollup.util.Constants;
 
@@ -23,7 +24,7 @@ public class RollupDataService {
 	LayoutRepository layoutRepo;
 
 	@Autowired
-	LayoutRollupRunner layoutRollupRunner;
+	LayoutRollupRunnerService layoutRollupRunner;
 
 //	@Scheduled(cron = "${cron_value_rollup_service}")
 	public void generateRollup() {

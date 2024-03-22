@@ -9,7 +9,7 @@ import org.springframework.scheduling.annotation.AsyncConfigurer;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
-import com.logicladder.tscrollup.service.CustomAsyncExceptionHandler;
+import com.logicladder.tscrollup.exceptionhandler.CustomAsyncExceptionHandler;
 
 @Configuration
 @EnableAsync

@@ -3,8 +3,8 @@ package com.logicladder.tscrollup.model;
 import java.time.LocalDateTime;
 
 import javax.persistence.Column;
-import javax.persistence.EmbeddedId;
 import javax.persistence.Entity;
+import javax.persistence.Id;
 import javax.persistence.Table;
 
 import lombok.AllArgsConstructor;
@@ -20,12 +20,12 @@ import lombok.Setter;
 @Table(name = "parameter_last_arrived")
 public class ParameterLastArrived {
 
-	@EmbeddedId
-	ParameterLastArrivedPK parameterLastArrivedPK;
+	@Id
+	@Column(name = "device_parameter_info_id")
+	private Long deviceParameterInfoId;
 
 	@Column(name = "last_arrived_at")
 	private LocalDateTime lastArrivedAt;
-
 	@Column(name = "status")
 	private String status;
 

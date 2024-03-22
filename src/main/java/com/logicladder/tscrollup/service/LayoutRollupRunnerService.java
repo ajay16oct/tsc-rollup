@@ -9,7 +9,6 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -22,6 +21,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -34,14 +34,16 @@ import com.logicladder.tscrollup.DTO.RequestParameter;
 import com.logicladder.tscrollup.DTO.RollupDataResponseDTO;
 import com.logicladder.tscrollup.DTO.RollupDeviceRunHistoryDTO;
 import com.logicladder.tscrollup.DTO.RollupRunHistoryDTO;
+import com.logicladder.tscrollup.model.Device;
 import com.logicladder.tscrollup.model.DeviceParameterInfo;
 import com.logicladder.tscrollup.model.EntityDeviceMapping;
 import com.logicladder.tscrollup.model.Layout;
 import com.logicladder.tscrollup.model.ParameterLastArrived;
-import com.logicladder.tscrollup.model.ParameterLastArrivedPK;
+import com.logicladder.tscrollup.model.ParameterStd;
 import com.logicladder.tscrollup.model.RollupDeviceRunHistory;
 import com.logicladder.tscrollup.model.RollupRunConfiguration;
 import com.logicladder.tscrollup.model.RollupRunHistory;
+import com.logicladder.tscrollup.pojo.LayoutRollupRequest;
 import com.logicladder.tscrollup.repository.EntityDeviceMappingRepository;
 import com.logicladder.tscrollup.repository.LayoutRepository;
 import com.logicladder.tscrollup.repository.ParameterLastArrivedRepo;
@@ -50,8 +52,8 @@ import com.logicladder.tscrollup.repository.RollupRunConfigurationRepository;
 import com.logicladder.tscrollup.repository.RollupRunHistoryRepository;
 import com.logicladder.tscrollup.util.Constants;
 
-@Component
-public class LayoutRollupRunner {
+@Service
+public class LayoutRollupRunnerService {
 	Logger logger = LoggerFactory.getLogger(RollupDataService.class);
 
 	private final WebClient webClient;
@@ -59,7 +61,7 @@ public class LayoutRollupRunner {
 	@Value("${com.ll.dataURI}")
 	private String dataURI;
 
-	public LayoutRollupRunner(WebClient webClient) {
+	public LayoutRollupRunnerService(WebClient webClient) {
 		this.webClient = webClient;
 	}
 
@@ -109,7 +111,8 @@ public class LayoutRollupRunner {
 						.thenComparingInt(RollupRunConfiguration::getProcessOrder);
 				Collections.sort(rollupRunConfigurationList, comparator);
 
-				processRollupRunConfig(rollupRunConfigurationList, req.getReqStartTime(), req.getReqEndTime());
+				processRollupRunConfig(rollupRunConfigurationList, req.getReqStartTime(), req.getReqEndTime(),
+						layout.getOrgId());
 			}
 		} catch (Exception e) {
 			logger.error("Failed rollup for layoutId:{}", layout.getId());
@@ -120,7 +123,7 @@ public class LayoutRollupRunner {
 	}
 
 	private void processRollupRunConfig(List<RollupRunConfiguration> rollupRunConfigList, LocalDateTime reqStartTime,
-			LocalDateTime reqEndTime) {
+			LocalDateTime reqEndTime, Long orgId) {
 
 		int counter = 0;
 		for (RollupRunConfiguration rollupRunConfig : rollupRunConfigList) {
@@ -144,7 +147,7 @@ public class LayoutRollupRunner {
 				List<EntityParameterDataRequest> rollupEntityRequestList = prepareEntityRequestsForRollup(
 						rollupRunConfig, rollupRunHistoryDTO.getStartTime(), rollupRunHistoryDTO.getEndTime());
 
-				boolean status = getEntityDataAndPostToTSDB(rollupEntityRequestList, rollupRunConfig);
+				boolean status = getEntityDataAndPostToTSDB(rollupEntityRequestList, rollupRunConfig, orgId);
 
 				if (status) {
 					handleSuccessfulTSDBPersist(rollupRunConfig, rollupRunHistoryDTO);
@@ -160,9 +163,10 @@ public class LayoutRollupRunner {
 	}
 
 	private boolean getEntityDataAndPostToTSDB(List<EntityParameterDataRequest> rollupEntityRequestList,
-			RollupRunConfiguration rollupRunConfig) {
+			RollupRunConfiguration rollupRunConfig, Long orgId) {
 		for (EntityParameterDataRequest rollupEntityRequest : rollupEntityRequestList) {
-			List<RollupDataResponseDTO> dataResponseList = getEntityDataForRollup(rollupRunConfig, rollupEntityRequest);
+			List<RollupDataResponseDTO> dataResponseList = getEntityDataForRollup(rollupRunConfig, rollupEntityRequest,
+					orgId);
 
 			if (dataResponseList == null) {
 				return false;
@@ -238,15 +242,19 @@ public class LayoutRollupRunner {
 		}
 	}
 
-	private LocalDateTime getParameterLastArrived(Long deviceId, Long parameterStdId) {
+	private LocalDateTime getParameterLastArrived(Device device, ParameterStd parameterStd) {
 
-		ParameterLastArrivedPK id = new ParameterLastArrivedPK();
-		id.setDeviceId(deviceId);
-		id.setParameterStdId(parameterStdId);
-		Optional<ParameterLastArrived> optionalPla = parameterLastArrivedRepo.findById(id);
+		for (DeviceParameterInfo deviceParameterInfo : device.getDeviceParameterList()) {
+			if (deviceParameterInfo.getParameterStd().getId().equals(parameterStd.getId())) {
 
-		return optionalPla.map(ParameterLastArrived::getLastArrivedAt).orElse(null);
-
+				ParameterLastArrived parameterLastArrived = parameterLastArrivedRepo
+						.findById(deviceParameterInfo.getId()).orElse(null);
+				if (parameterLastArrived != null) {
+					return parameterLastArrived.getLastArrivedAt();
+				}
+			}
+		}
+		return null;
 	}
 
 	private RollupRunHistoryDTO getStartAndEndTime(RollupRunConfiguration rollupRunConfig, LocalDateTime reqStartTime,
@@ -366,8 +374,8 @@ public class LayoutRollupRunner {
 									+ "deviceParameterId:{}, parameterStdId:{}",
 							rollupRunConfig.getId(), entityDeviceMapping.getDevice().getId(), deviceParameter.getId(),
 							rollupRunConfig.getParameterStd().getId());
-					LocalDateTime lastDataAt = getParameterLastArrived(entityDeviceMapping.getDevice().getId(),
-							deviceParameter.getParameterStd().getId());
+					LocalDateTime lastDataAt = getParameterLastArrived(entityDeviceMapping.getDevice(),
+							deviceParameter.getParameterStd());
 
 					logger.debug("deviceId:{},  deviceParameterId:{}, lastDataAt:{} ",
 							entityDeviceMapping.getDevice().getId(), deviceParameter.getId(), lastDataAt);
@@ -552,12 +560,12 @@ public class LayoutRollupRunner {
 	}
 
 	private List<RollupDataResponseDTO> getEntityDataForRollup(RollupRunConfiguration rollupRunConfig,
-			EntityParameterDataRequest rollupDataRequestDTO) {
+			EntityParameterDataRequest rollupDataRequestDTO, Long orgId) {
 		logger.info("rollupDataRequestDTO for rollupRunConfigId:{}, entityId:{}, rollupDataRequestDTO:{}",
 				rollupRunConfig.getId(), rollupDataRequestDTO.getEntityIds(), rollupDataRequestDTO.toString());
 
 		try {
-			String response = webClient.post().uri(dataURI).contentType(MediaType.APPLICATION_JSON)
+			String response = webClient.post().uri(dataURI, orgId).contentType(MediaType.APPLICATION_JSON)
 					.bodyValue(rollupDataRequestDTO).retrieve().bodyToMono(String.class).block();
 
 			if (response != null) {
@@ -608,7 +616,7 @@ public class LayoutRollupRunner {
 
 			tags.put("entityId", String.valueOf(dataResponse.getEntityID()));
 			tags.put("source_or_load", dataResponse.getSourceOrLoad());
-			tags.put("sourceLoadType", dataResponse.getSourceLoadType());
+			tags.put("sourceLoadType", dataResponse.getSourceLoadType().replace(" ", "_"));
 
 			if (rollupRunConfig.getRollupIntervalKey().equalsIgnoreCase(Constants.SHIFT_INTERVAL)) {
 				rollupMetric = rollupMetric.concat("." + rollupRunConfig.getRollupIntervalKey());
