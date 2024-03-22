@@ -546,51 +546,51 @@ public class LayoutRollupRunnerService {
 		logger.info("Rollup Data persisted on TSDB for entityId {}", rollupRunConfig.getEntityId());
 	}
 
-//
-//	private EntityParameterDataRequest prepareEntityRequestForRollup(RollupRunConfiguration rollupRunConfig,
-//			LocalDateTime startTime, LocalDateTime endTime) {
-//
-//		EntityParameterDataRequest rollupEntityRequest = new EntityParameterDataRequest();
-//		List<RequestParameter> rollupParamRequestList = new ArrayList<>();
-//
-//// 		To Handle List of Entities as expected by Data Service
-//		List<Long> entityIds = Collections.singletonList(rollupRunConfig.getEntityId());
-//
-//		RequestParameter rollupParamRequest = new RequestParameter();
-//		rollupParamRequest.setAggregateMethod(rollupRunConfig.getRollupConfigStd().getAggr());
-//		rollupParamRequest.setDsAgg(rollupRunConfig.getRollupConfigStd().getAggr());
-//		rollupParamRequest.setSourceOrLoad(
-//				rollupRunConfig.getSourceLoad() != null ? rollupRunConfig.getSourceLoad().toLowerCase() : null);
-//		rollupParamRequest.setParameterName(rollupRunConfig.getParameterStd().getParamMetric());
-//		rollupParamRequest.setSourceLoadType(Constants.ENTITY_GROUPING);
-//		rollupParamRequestList.add(rollupParamRequest);
-//
-//		rollupEntityRequest.setParams(rollupParamRequestList);
-//		rollupEntityRequest.setEntityIds(entityIds);
-//		rollupEntityRequest.setGroupAll(true);
-//		if (Constants.SHIFT_INTERVAL.equals(rollupRunConfig.getIntervalKey().toUpperCase())) {
-//			rollupEntityRequest.setInterval("all");
-//		} else {
-//			rollupEntityRequest.setInterval(rollupRunConfig.getIntervalKey().concat("_1"));
-//		}
-//		rollupEntityRequest.setRollupInterval(rollupRunConfig.getRollupIntervalKey());
-//		rollupEntityRequest.setLayoutId(rollupRunConfig.getLayoutId());
-//		rollupEntityRequest.setRollUpDataSource(rollupRunConfig.getRollupSrc());
-//		rollupEntityRequest.setShowImmediateChildOnly(
-//				rollupRunConfig.getRollupSrc().equalsIgnoreCase(Constants.ROLLUP_SRC_CHILDROLLUP));
-//		rollupEntityRequest.setStartTime(formatDateAndTime(startTime, rollupRunConfig.getTimezone().getRawOffset()));
-//		rollupEntityRequest.setEndTime(formatDateAndTime(endTime, rollupRunConfig.getTimezone().getRawOffset()));
-//
-//		return rollupEntityRequest;
-//	}
-//
-//	private String formatDateAndTime(LocalDateTime ldt, String offset) {
-//
-//		String ISOFormat = dateTimeHandler.convertToLocalDateTimeWithOffset(ldt, offset);
-//
-//		return ISOFormat;
-//	}
-//
+
+	private EntityParameterDataRequest prepareEntityRequestForRollup(RollupRunConfiguration rollupRunConfig,
+			LocalDateTime startTime, LocalDateTime endTime) {
+
+		EntityParameterDataRequest rollupEntityRequest = new EntityParameterDataRequest();
+		List<RequestParameter> rollupParamRequestList = new ArrayList<>();
+
+// 		To Handle List of Entities as expected by Data Service
+		List<Long> entityIds = Collections.singletonList(rollupRunConfig.getEntityId());
+
+		RequestParameter rollupParamRequest = new RequestParameter();
+		rollupParamRequest.setAggregateMethod(rollupRunConfig.getRollupConfigStd().getAggr());
+		rollupParamRequest.setDsAgg(rollupRunConfig.getRollupConfigStd().getAggr());
+		rollupParamRequest.setSourceOrLoad(
+				rollupRunConfig.getSourceLoad() != null ? rollupRunConfig.getSourceLoad().toLowerCase() : null);
+		rollupParamRequest.setParameterName(rollupRunConfig.getParameterStd().getParamMetric());
+		rollupParamRequest.setSourceLoadType(Constants.ENTITY_GROUPING);
+		rollupParamRequestList.add(rollupParamRequest);
+
+		rollupEntityRequest.setParams(rollupParamRequestList);
+		rollupEntityRequest.setEntityIds(entityIds);
+		rollupEntityRequest.setGroupAll(true);
+		if (Constants.SHIFT_INTERVAL.equals(rollupRunConfig.getIntervalKey().toUpperCase())) {
+			rollupEntityRequest.setInterval("all");
+		} else {
+			rollupEntityRequest.setInterval(rollupRunConfig.getIntervalKey().concat("_1"));
+		}
+		rollupEntityRequest.setRollupInterval(rollupRunConfig.getRollupIntervalKey());
+		rollupEntityRequest.setLayoutId(rollupRunConfig.getLayoutId());
+		rollupEntityRequest.setRollUpDataSource(rollupRunConfig.getRollupSrc());
+		rollupEntityRequest.setShowImmediateChildOnly(
+				rollupRunConfig.getRollupSrc().equalsIgnoreCase(Constants.ROLLUP_SRC_CHILDROLLUP));
+		rollupEntityRequest.setStartTime(formatDateAndTime(startTime, rollupRunConfig.getTimezone().getRawOffset()));
+		rollupEntityRequest.setEndTime(formatDateAndTime(endTime, rollupRunConfig.getTimezone().getRawOffset()));
+
+		return rollupEntityRequest;
+	}
+
+	private String formatDateAndTime(LocalDateTime ldt, String offset) {
+
+		String ISOFormat = dateTimeHandler.convertToLocalDateTimeWithOffset(ldt, offset);
+
+		return ISOFormat;
+	}
+
 	private List<RollupDataResponseDTO> getEntityDataForRollup(RollupRunConfiguration rollupRunConfig,
 			EntityParameterDataRequest rollupDataRequestDTO, Long orgId) {
 		logger.info("rollupDataRequestDTO for rollupRunConfigId:{}, entityId:{}, rollupDataRequestDTO:{}",
@@ -689,85 +689,85 @@ public class LayoutRollupRunnerService {
 				throw new IllegalArgumentException("Invalid start and end time for shift interval.");
 			}
 		}
+
+		List<EntityParameterDataRequest> rollupEntityRequestList = new ArrayList<>();
+		LocalDateTime currentStartTime = startTime;
+
+		while (currentStartTime.isBefore(endTime)) {
+			LocalDateTime currentEndTime = getIntervalEndTime(rollupRunConfig, currentStartTime);
+			if (currentEndTime.isAfter(endTime)) {
+				currentEndTime = endTime;
+			}
+
+			EntityParameterDataRequest rollupEntityRequest = prepareEntityRequestForRollup(rollupRunConfig,
+					currentStartTime, currentEndTime);
+			rollupEntityRequestList.add(rollupEntityRequest);
+
+			currentStartTime = getNextIntervalStartTime(rollupRunConfig, currentStartTime);
+		}
+
+		return rollupEntityRequestList;
+
+	}
 //
-//		List<EntityParameterDataRequest> rollupEntityRequestList = new ArrayList<>();
-//		LocalDateTime currentStartTime = startTime;
+	private LocalDateTime getIntervalEndTime(RollupRunConfiguration rollupRunConfig, LocalDateTime startTime) {
+		LocalDateTime nextStartTime = null;
+		switch (rollupRunConfig.getIntervalKey().toUpperCase()) {
+		case Constants.HOUR_INTERVAL:
+			nextStartTime = startTime.plusDays(1);
+			break;
+
+		case Constants.DAY_INTERVAL:
+			nextStartTime = startTime.plusMonths(1);
+			break;
+
+		case Constants.MONTH_INTERVAL:
+			nextStartTime = startTime.plusYears(1);
+			break;
+
+		case Constants.YEAR_INTERVAL:
+			nextStartTime = startTime.plusYears(10);
+			break;
+
+		case Constants.SHIFT_INTERVAL:
+			LocalTime duration = rollupRunConfig.getShiftData().getDuration();
+			nextStartTime = startTime.plus(Duration.ofHours(duration.getHour()).plusMinutes(duration.getMinute()));
+			break;
+
+		default:
+			throw new IllegalArgumentException("Invalid interval key: " + rollupRunConfig.getIntervalKey());
+		}
+
+		return nextStartTime;
+	}
 //
-//		while (currentStartTime.isBefore(endTime)) {
-//			LocalDateTime currentEndTime = getIntervalEndTime(rollupRunConfig, currentStartTime);
-//			if (currentEndTime.isAfter(endTime)) {
-//				currentEndTime = endTime;
-//			}
-//
-//			EntityParameterDataRequest rollupEntityRequest = prepareEntityRequestForRollup(rollupRunConfig,
-//					currentStartTime, currentEndTime);
-//			rollupEntityRequestList.add(rollupEntityRequest);
-//
-//			currentStartTime = getNextIntervalStartTime(rollupRunConfig, currentStartTime);
-//		}
-//
-//		return rollupEntityRequestList;
-//
-//	}
-//
-//	private LocalDateTime getIntervalEndTime(RollupRunConfiguration rollupRunConfig, LocalDateTime startTime) {
-//		LocalDateTime nextStartTime = null;
-//		switch (rollupRunConfig.getIntervalKey().toUpperCase()) {
-//		case Constants.HOUR_INTERVAL:
-//			nextStartTime = startTime.plusDays(1);
-//			break;
-//
-//		case Constants.DAY_INTERVAL:
-//			nextStartTime = startTime.plusMonths(1);
-//			break;
-//
-//		case Constants.MONTH_INTERVAL:
-//			nextStartTime = startTime.plusYears(1);
-//			break;
-//
-//		case Constants.YEAR_INTERVAL:
-//			nextStartTime = startTime.plusYears(10);
-//			break;
-//
-//		case Constants.SHIFT_INTERVAL:
-//			LocalTime duration = rollupRunConfig.getShiftData().getDuration();
-//			nextStartTime = startTime.plus(Duration.ofHours(duration.getHour()).plusMinutes(duration.getMinute()));
-//			break;
-//
-//		default:
-//			throw new IllegalArgumentException("Invalid interval key: " + rollupRunConfig.getIntervalKey());
-//		}
-//
-//		return nextStartTime;
-//	}
-//
-//	private LocalDateTime getNextIntervalStartTime(RollupRunConfiguration rollupRunConfig, LocalDateTime startTime) {
-//		LocalDateTime nextStartTime = null;
-//		switch (rollupRunConfig.getIntervalKey().toUpperCase()) {
-//		case Constants.HOUR_INTERVAL:
-//			nextStartTime = startTime.plusDays(1);
-//			break;
-//
-//		case Constants.DAY_INTERVAL:
-//			nextStartTime = startTime.plusMonths(1);
-//			break;
-//
-//		case Constants.MONTH_INTERVAL:
-//			nextStartTime = startTime.plusYears(1);
-//			break;
-//
-//		case Constants.YEAR_INTERVAL:
-//			nextStartTime = startTime.plusYears(10);
-//			break;
-//
-//		case Constants.SHIFT_INTERVAL:
-//			nextStartTime = startTime.plusDays(1);
-//			break;
-//
-//		default:
-//			throw new IllegalArgumentException("Invalid interval key: " + rollupRunConfig.getIntervalKey());
-//		}
-//
-//		return nextStartTime;
-//	}
+	private LocalDateTime getNextIntervalStartTime(RollupRunConfiguration rollupRunConfig, LocalDateTime startTime) {
+		LocalDateTime nextStartTime = null;
+		switch (rollupRunConfig.getIntervalKey().toUpperCase()) {
+		case Constants.HOUR_INTERVAL:
+			nextStartTime = startTime.plusDays(1);
+			break;
+
+		case Constants.DAY_INTERVAL:
+			nextStartTime = startTime.plusMonths(1);
+			break;
+
+		case Constants.MONTH_INTERVAL:
+			nextStartTime = startTime.plusYears(1);
+			break;
+
+		case Constants.YEAR_INTERVAL:
+			nextStartTime = startTime.plusYears(10);
+			break;
+
+		case Constants.SHIFT_INTERVAL:
+			nextStartTime = startTime.plusDays(1);
+			break;
+
+		default:
+			throw new IllegalArgumentException("Invalid interval key: " + rollupRunConfig.getIntervalKey());
+		}
+
+		return nextStartTime;
+	}
 }
