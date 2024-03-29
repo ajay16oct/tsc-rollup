@@ -134,7 +134,8 @@ public class LayoutRollupRunnerService {
 									rollupRunConfig, layout.getOrgId());
 
 							if (status) {
-								handleSuccessfulTSDBPersist(rollupRunConfig, rollupRunHistoryDTO);
+								handleSuccessfulTSDBPersist(rollupRunConfig, startTimeAndEndTime.getLeft(),
+										startTimeAndEndTime.getRight(), rollupRunHistoryDTO);
 
 							} else {
 								logger.error("Failed rollup for layoutId:{}, entityId:{}",
@@ -202,10 +203,10 @@ public class LayoutRollupRunnerService {
 	}
 
 //
-	private void handleSuccessfulTSDBPersist(RollupRunConfiguration rollupRunConfig,
-			RollupRunHistoryDTO rollupRunHistoryDTO) {
+	private void handleSuccessfulTSDBPersist(RollupRunConfiguration rollupRunConfig, LocalDateTime startTime,
+			LocalDateTime endTime, RollupRunHistoryDTO rollupRunHistoryDTO) {
 		logger.info("Rollup Data persisted on TSDB for entityId {}", rollupRunConfig.getEntityId());
-		saveRollupRunHistory(rollupRunConfig, rollupRunHistoryDTO.getStartTime(), rollupRunHistoryDTO.getEndTime());
+		saveRollupRunHistory(rollupRunConfig, startTime, endTime);
 
 		if (rollupRunConfig.getRollupSrc().equalsIgnoreCase(Constants.ROLLUP_SRC_DEVICE)) {
 			saveRollupDeviceRunHistory(rollupRunHistoryDTO);
