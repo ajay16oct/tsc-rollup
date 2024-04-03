@@ -9,13 +9,13 @@ import org.springframework.stereotype.Component;
 
 import com.logicladder.tscrollup.model.RollupRunConfiguration;
 
-public class IntervalUtil {
+public class IntervalIterator {
 
 	private LocalDateTime startTime;
 	private LocalDateTime endTime;
 	RollupRunConfiguration rollupRunConfig;
 
-	public IntervalUtil(RollupRunConfiguration rollupRunConfig, LocalDateTime startTime, LocalDateTime endTime) {
+	public IntervalIterator(RollupRunConfiguration rollupRunConfig, LocalDateTime startTime, LocalDateTime endTime) {
 		super();
 		this.startTime = startTime;
 		this.endTime = endTime;

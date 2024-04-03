@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import javax.transaction.Transactional;
+
 import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -43,7 +45,7 @@ import com.logicladder.tscrollup.repository.RollupDeviceRunHistoryRepository;
 import com.logicladder.tscrollup.repository.RollupRunConfigurationRepository;
 import com.logicladder.tscrollup.repository.RollupRunHistoryRepository;
 import com.logicladder.tscrollup.util.Constants;
-import com.logicladder.tscrollup.util.IntervalUtil;
+import com.logicladder.tscrollup.util.IntervalIterator;
 
 @Service
 public class LayoutRollupRunnerService {
@@ -91,8 +93,6 @@ public class LayoutRollupRunnerService {
 	@Autowired
 	RollupGeneratingServiceFactory rollUpGeneratingServiceFactory;
 
-	BaseRollUpGeneratingService baseRollUpGeneratingService;
-
 	@Async
 	public void generateRollupForLayout(LayoutRollupRequest req) {
 		Layout layout = req.getLayout();
@@ -112,17 +112,19 @@ public class LayoutRollupRunnerService {
 					if (rollupRunConfig.getIntervalKey().toUpperCase().equals(Constants.SHIFT_INTERVAL)) {
 						continue;
 					}
-					baseRollUpGeneratingService = rollUpGeneratingServiceFactory
+					BaseRollUpGeneratingService baseRollUpGeneratingService = rollUpGeneratingServiceFactory
 							.getRollUpGeneratingService(rollupRunConfig.getRollupSrc());
+
 					RollupRunHistoryDTO rollupRunHistoryDTO = baseRollUpGeneratingService
 							.getStartTimeAndEndTime(rollupRunConfig, req.getReqStartTime(), req.getReqEndTime());
+
 					if (rollupRunHistoryDTO == null) {
 						logger.info("Skipping rollupRunConfigId:{}", rollupRunConfig.getId());
 					} else {
 						logger.info("rollupRunConfigId:{}, startTime:{}, endTime:{}", rollupRunConfig.getId(),
 								rollupRunHistoryDTO.getStartTime(), rollupRunHistoryDTO.getEndTime());
 
-						IntervalUtil intervalUtil = new IntervalUtil(rollupRunConfig,
+						IntervalIterator intervalUtil = new IntervalIterator(rollupRunConfig,
 								rollupRunHistoryDTO.getStartTime(), rollupRunHistoryDTO.getEndTime());
 
 						while (intervalUtil.hasNextInterval()) {
@@ -203,6 +205,7 @@ public class LayoutRollupRunnerService {
 	}
 
 //
+	@Transactional
 	private void handleSuccessfulTSDBPersist(RollupRunConfiguration rollupRunConfig, LocalDateTime startTime,
 			LocalDateTime endTime, RollupRunHistoryDTO rollupRunHistoryDTO) {
 		logger.info("Rollup Data persisted on TSDB for entityId {}", rollupRunConfig.getEntityId());
