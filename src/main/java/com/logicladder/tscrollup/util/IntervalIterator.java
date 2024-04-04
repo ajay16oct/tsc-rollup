@@ -5,7 +5,6 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 import org.apache.commons.lang3.tuple.ImmutablePair;
-import org.springframework.stereotype.Component;
 
 import com.logicladder.tscrollup.model.RollupRunConfiguration;
 
@@ -40,16 +39,19 @@ public class IntervalIterator {
 			break;
 		case Constants.MONTH_INTERVAL:
 			intervalEndTime = startTime.toLocalDate().plusYears(1).withDayOfYear(1).atStartOfDay();
-
+			break;
 		case Constants.SHIFT_INTERVAL:
 			LocalTime duration = rollupRunConfig.getShiftData().getDuration();
 			intervalEndTime = startTime.plus(Duration.ofHours(duration.getHour()).plusMinutes(duration.getMinute()));
+			break;
+		case Constants.YEAR_INTERVAL:
+			intervalEndTime = startTime.toLocalDate().plusYears(10).withDayOfYear(1).atStartOfDay();
 			break;
 		default:
 			throw new IllegalArgumentException("Invalid interval key: " + rollupRunConfig.getIntervalKey());
 		}
 
-		if (endTime.isAfter(intervalEndTime)) {
+		if (intervalEndTime.isAfter(endTime)) {
 			intervalEndTime = endTime;
 		}
 
