@@ -41,8 +41,7 @@ public class IntervalIterator {
 			intervalEndTime = startTime.toLocalDate().plusYears(1).withDayOfYear(1).atStartOfDay();
 			break;
 		case Constants.SHIFT_INTERVAL:
-			LocalTime duration = rollupRunConfig.getShiftData().getDuration();
-			intervalEndTime = startTime.plus(Duration.ofHours(duration.getHour()).plusMinutes(duration.getMinute()));
+			intervalEndTime = startTime.toLocalDate().plusDays(1).atStartOfDay();
 			break;
 		case Constants.YEAR_INTERVAL:
 			intervalEndTime = startTime.toLocalDate().plusYears(10).withDayOfYear(1).atStartOfDay();

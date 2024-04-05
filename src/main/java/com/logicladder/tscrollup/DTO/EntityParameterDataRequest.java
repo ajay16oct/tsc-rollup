@@ -32,7 +32,7 @@ public class EntityParameterDataRequest {
 	private List<Long> entityIds;
 
 	@JsonProperty("shiftKey")
-	private Long shiftKey;
+	private String shiftKey;
 
 	@JsonProperty("params")
 	@NotEmpty(message = "Parameter List cannot be empty")
@@ -43,7 +43,7 @@ public class EntityParameterDataRequest {
 
 	@JsonProperty("rollUpDataSource")
 	private String rollUpDataSource;
-	
+
 	@JsonProperty("rollup_interval")
 	private String rollupInterval;
 

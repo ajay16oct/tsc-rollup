@@ -109,9 +109,9 @@ public class LayoutRollupRunnerService {
 						.thenComparingInt(RollupRunConfiguration::getProcessOrder);
 				Collections.sort(rollupRunConfigurationList, comparator);
 				for (RollupRunConfiguration rollupRunConfig : rollupRunConfigurationList) {
-					if (rollupRunConfig.getIntervalKey().toUpperCase().equals(Constants.SHIFT_INTERVAL)) {
-						continue;
-					}
+//					if (rollupRunConfig.getIntervalKey().toUpperCase().equals(Constants.SHIFT_INTERVAL)) {
+//						continue;
+//					}
 					BaseRollUpGeneratingService baseRollUpGeneratingService = rollUpGeneratingServiceFactory
 							.getRollUpGeneratingService(rollupRunConfig.getRollupSrc());
 
@@ -130,11 +130,27 @@ public class LayoutRollupRunnerService {
 						while (intervalUtil.hasNextInterval()) {
 							ImmutablePair<LocalDateTime, LocalDateTime> startTimeAndEndTime = intervalUtil
 									.getNextInterval();
-							EntityParameterDataRequest rollupEntityParameterDataRequest = prepareEntityRequestsForRollup(
-									rollupRunConfig, startTimeAndEndTime.getLeft(), startTimeAndEndTime.getRight());
-							boolean status = getEntityDataAndPostToTSDB(rollupEntityParameterDataRequest,
-									rollupRunConfig, layout.getOrgId());
+							boolean status = false;
+							;
+							if (!rollupRunConfig.getIntervalKey().equalsIgnoreCase(Constants.SHIFT_INTERVAL)) {
+								EntityParameterDataRequest rollupEntityParameterDataRequest = prepareEntityRequestsForRollup(
+										rollupRunConfig, startTimeAndEndTime.getLeft(), startTimeAndEndTime.getRight(),
+										null);
+								status = getEntityDataAndPostToTSDB(rollupEntityParameterDataRequest, rollupRunConfig,
+										layout.getOrgId());
+							} else {
+								EntityParameterDataRequest rollupEntityParameterDataRequest = prepareEntityRequestsForRollup(
+										rollupRunConfig, startTimeAndEndTime.getLeft(), startTimeAndEndTime.getRight(),
+										"BAU");
+								status = getEntityDataAndPostToTSDB(rollupEntityParameterDataRequest, rollupRunConfig,
+										layout.getOrgId());
 
+								rollupEntityParameterDataRequest = prepareEntityRequestsForRollup(rollupRunConfig,
+										startTimeAndEndTime.getLeft(), startTimeAndEndTime.getRight(), "NON_BAU");
+								status = getEntityDataAndPostToTSDB(rollupEntityParameterDataRequest, rollupRunConfig,
+										layout.getOrgId());
+
+							}
 							if (status) {
 								handleSuccessfulTSDBPersist(rollupRunConfig, startTimeAndEndTime.getLeft(),
 										startTimeAndEndTime.getRight(), rollupRunHistoryDTO);
@@ -376,7 +392,7 @@ public class LayoutRollupRunnerService {
 	}
 
 	private EntityParameterDataRequest prepareEntityRequestForRollup(RollupRunConfiguration rollupRunConfig,
-			LocalDateTime startTime, LocalDateTime endTime) {
+			LocalDateTime startTime, LocalDateTime endTime, String shiftKey) {
 
 		EntityParameterDataRequest rollupEntityRequest = new EntityParameterDataRequest();
 		List<RequestParameter> rollupParamRequestList = new ArrayList<>();
@@ -397,7 +413,7 @@ public class LayoutRollupRunnerService {
 		rollupEntityRequest.setEntityIds(entityIds);
 		rollupEntityRequest.setGroupAll(true);
 		if (Constants.SHIFT_INTERVAL.equals(rollupRunConfig.getIntervalKey().toUpperCase())) {
-			rollupEntityRequest.setInterval("all");
+			rollupEntityRequest.setInterval("hour_1");
 		} else {
 			rollupEntityRequest.setInterval(rollupRunConfig.getIntervalKey().concat("_1"));
 		}
@@ -408,7 +424,7 @@ public class LayoutRollupRunnerService {
 				rollupRunConfig.getRollupSrc().equalsIgnoreCase(Constants.ROLLUP_SRC_CHILDROLLUP));
 		rollupEntityRequest.setStartTime(formatDateAndTime(startTime, rollupRunConfig.getTimezone().getRawOffset()));
 		rollupEntityRequest.setEndTime(formatDateAndTime(endTime, rollupRunConfig.getTimezone().getRawOffset()));
-
+		rollupEntityRequest.setShiftKey(shiftKey);
 		return rollupEntityRequest;
 	}
 
@@ -501,7 +517,7 @@ public class LayoutRollupRunnerService {
 
 //
 	private EntityParameterDataRequest prepareEntityRequestsForRollup(RollupRunConfiguration rollupRunConfig,
-			LocalDateTime startTime, LocalDateTime endTime) {
+			LocalDateTime startTime, LocalDateTime endTime, String shiftKey) {
 		if (rollupRunConfig.getIntervalKey().toUpperCase().equals(Constants.SHIFT_INTERVAL)) {
 			LocalTime sTime = rollupRunConfig.getShiftData().getStartOn();
 			LocalTime eTime = rollupRunConfig.getShiftData().getEndOn();
@@ -517,7 +533,7 @@ public class LayoutRollupRunnerService {
 			}
 		}
 
-		return prepareEntityRequestForRollup(rollupRunConfig, startTime, endTime);
+		return prepareEntityRequestForRollup(rollupRunConfig, startTime, endTime, shiftKey);
 
 	}
 
