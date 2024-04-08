@@ -56,7 +56,7 @@ public class EntitySyncService {
 	@Autowired
 	TSDBFactory tsdbFactory;
 
-	@Scheduled(cron = "${cron_value_entity_sync}")
+	//@Scheduled(cron = "${cron_value_entity_sync}")
 	public void syncLayoutRollupRunConfiguration() {
 		List<RollupConfigurationStd> rollupConfigStdList = rollupConfigStdRepo.findAllByStatus(Constants.ACTIVE_STATUS);
 		logger.debug("Active rollup configurations:{}", rollupConfigStdList.size());
