@@ -237,29 +237,25 @@ public class LayoutRollupRunnerService {
 		List<RollupDeviceRunHistoryDTO> rollupDeviceRunHistoryDTOList = rollupRunHistoryDTO.getRollupDeviceRunHistory();
 
 		if (!rollupDeviceRunHistoryDTOList.isEmpty()) {
-			List<RollupDeviceRunHistory> rollupDeviceRunHistoryList = rollupDeviceRunHistoryDTOList.stream()
-					.map(dto -> {
-						RollupDeviceRunHistory rollupDeviceRunHistory = new RollupDeviceRunHistory();
 
-						if (dto.getRollupDeviceRunHistoryId() != null) {
-							rollupDeviceRunHistory.setId(dto.getRollupDeviceRunHistoryId());
-						} else {
-							rollupDeviceRunHistory.setStatus(Constants.ACTIVE_STATUS);
-						}
-						rollupDeviceRunHistory.setDevice(dto.getDevice());
-						rollupDeviceRunHistory
-								.setRollupRunConfiguration(rollupRunHistoryDTO.getRollupRunConfiguration());
-						rollupDeviceRunHistory.setLastGeneratedFrom(dto.getGeneratedFrom());
-						rollupDeviceRunHistory.setLastGeneratedUpto(dto.getGeneratedUpto());
-						rollupDeviceRunHistory.setLastDataAt(dto.getParameterLastDataAt());
-
-						return rollupDeviceRunHistory;
-					}).collect(Collectors.toList());
-
-			rollupDeviceRunHistoryRepo.saveAll(rollupDeviceRunHistoryList);
+			List<RollupDeviceRunHistory> rollUpDeviceRunHistoryList = new ArrayList<>();
+			for (RollupDeviceRunHistoryDTO dto : rollupDeviceRunHistoryDTOList) {
+				RollupDeviceRunHistory rollupDeviceRunHistory = new RollupDeviceRunHistory();
+				rollupDeviceRunHistory.setId(dto.getId());
+				rollupDeviceRunHistory.setDevice(dto.getDevice());
+				rollupDeviceRunHistory.setRollupRunConfiguration(rollupRunHistoryDTO.getRollupRunConfiguration());
+				rollupDeviceRunHistory.setLastGeneratedFrom(rollupRunHistoryDTO.getStartTime());
+				rollupDeviceRunHistory.setLastGeneratedUpto(rollupRunHistoryDTO.getEndTime());
+				rollupDeviceRunHistory.setLastDataAt(dto.getParameterLastDataAt());
+				rollupDeviceRunHistory.setStatus(Constants.ACTIVE_STATUS);
+				rollUpDeviceRunHistoryList.add(rollupDeviceRunHistory);
+			}
+			rollupDeviceRunHistoryRepo.saveAll(rollUpDeviceRunHistoryList);
 			logger.info("Updating Rollup Device Run History for rollup Config ID : "
 					+ rollupRunHistoryDTO.getRollupRunConfiguration().getId());
+
 		}
+
 	}
 //
 	// TODO handle add/removal of devices
