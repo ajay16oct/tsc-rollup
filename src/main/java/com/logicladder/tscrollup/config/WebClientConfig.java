@@ -14,7 +14,7 @@ import reactor.netty.resources.ConnectionProvider;
 @Configuration
 public class WebClientConfig {
 
-	@Bean
+	@Bean(name ="dataServiceWebClient")
 	public WebClient webClient() {
 
 		String dataServiceHost = System.getProperty("SERVICE_DATA_SERVICE_API_SERVICE_HOST");

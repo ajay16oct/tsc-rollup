@@ -17,6 +17,7 @@ import org.json.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.scheduling.annotation.Async;
@@ -56,7 +57,7 @@ public class LayoutRollupRunnerService {
 	@Value("${com.ll.dataURI}")
 	private String dataURI;
 
-	public LayoutRollupRunnerService(WebClient webClient) {
+	public LayoutRollupRunnerService(@Qualifier("dataServiceWebClient") WebClient webClient) {
 		this.webClient = webClient;
 	}
 

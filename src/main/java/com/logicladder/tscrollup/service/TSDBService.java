@@ -3,6 +3,7 @@ package com.logicladder.tscrollup.service;
 import org.json.JSONArray;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -15,18 +16,18 @@ public class TSDBService {
 
 	Logger logger = LoggerFactory.getLogger(TSDBService.class);
 
-	private WebClient webClient;;
+	private WebClient tsdbWebClient;;
 
 	@Value("${com.ll.tsdbURI}")
 	private String tsdbURI;
 
-	public TSDBService(WebClient webclient) {
-		this.webClient = webclient;
+	public TSDBService(@Qualifier("tsdbWebClient") WebClient tdbWebclient) {
+		this.tsdbWebClient = tdbWebclient;
 	}
 
 	public ResponseEntity<String> postData(JSONArray jsonArrary) {
 		logger.info("posting data to tsdb" + jsonArrary);
-		ResponseEntity<String> response = webClient.post().uri(tsdbURI).contentType(MediaType.APPLICATION_JSON)
+		ResponseEntity<String> response = tsdbWebClient.post().uri(tsdbURI).contentType(MediaType.APPLICATION_JSON)
 				.body(BodyInserters.fromValue(jsonArrary.toString())).retrieve().toEntity(String.class).block();
 		logger.info("Repsonse from tsdb :{}", response);
 		return response;

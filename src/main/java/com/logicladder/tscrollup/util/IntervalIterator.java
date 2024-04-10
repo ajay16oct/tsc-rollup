@@ -32,7 +32,7 @@ public class IntervalIterator {
 		LocalDateTime intervalEndTime = null;
 		switch (rollupRunConfig.getIntervalKey().toUpperCase()) {
 		case Constants.HOUR_INTERVAL:
-			intervalEndTime = startTime.toLocalDate().plusMonths(1).withDayOfMonth(1).atStartOfDay();
+			intervalEndTime = startTime.toLocalDate().plusDays(1).atStartOfDay();
 			break;
 		case Constants.DAY_INTERVAL:
 			intervalEndTime = startTime.toLocalDate().plusMonths(1).withDayOfMonth(1).atStartOfDay();
