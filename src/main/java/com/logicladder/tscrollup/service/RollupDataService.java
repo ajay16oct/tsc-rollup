@@ -27,7 +27,7 @@ public class RollupDataService {
 	@Autowired
 	LayoutRollupRunnerService layoutRollupRunner;
 
-//	@Scheduled(cron = "${cron_value_rollup_service}")
+	@Scheduled(cron = "${cron_value_rollup_service}")
 	public void generateRollup() {
 		generateRollup(null, null, null);
 	}
