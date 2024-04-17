@@ -14,6 +14,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.logicladder.tscrollup.DTO.RollupDeviceRunHistoryDTO;
 import com.logicladder.tscrollup.DTO.RollupRunHistoryDTO;
 import com.logicladder.tscrollup.model.Device;
@@ -37,8 +39,8 @@ public class RollupFromDeviceRollUpGeneratingService extends BaseRollUpGeneratin
 	Logger logger = LoggerFactory.getLogger(getClass());
 
 	@Override
-	public RollupRunHistoryDTO getStartTimeAndEndTime(RollupRunConfiguration rollupRunConfig, LocalDateTime reqStartTime,
-			LocalDateTime reqEndTime) {
+	public RollupRunHistoryDTO getStartTimeAndEndTime(RollupRunConfiguration rollupRunConfig,
+			LocalDateTime reqStartTime, LocalDateTime reqEndTime) {
 		List<RollupDeviceRunHistoryDTO> rollupDeviceRunHistoryDTOList = generateDeviceRunHistoryDTOList(rollupRunConfig,
 				reqStartTime, reqEndTime);
 		logger.debug("rollupDeviceRunHistoryDTOList size:{}", rollupDeviceRunHistoryDTOList.size());
@@ -156,7 +158,6 @@ public class RollupFromDeviceRollUpGeneratingService extends BaseRollUpGeneratin
 		rollupRunHistoryDTO.setRollupDeviceRunHistory(rollupDeviceRunHistoryDTOList);
 		return rollupRunHistoryDTO;
 	}
-	
 
 	private LocalDateTime getParameterLastArrived(Device device, ParameterStd parameterStd) {
 
@@ -172,14 +173,14 @@ public class RollupFromDeviceRollUpGeneratingService extends BaseRollUpGeneratin
 		}
 		return null;
 	}
-	
+
 	private boolean isMatchingDeviceParameter(DeviceParameterInfo deviceParameter,
 			RollupRunConfiguration rollupRunConfig) {
 		return ((deviceParameter.getParameterStd().getId().equals(rollupRunConfig.getParameterStd().getId()))
 				&& !deviceParameter.getIsDeleted());
 
 	}
-	
+
 	private RollupDeviceRunHistoryDTO createRollupDeviceRunHistoryDTO(EntityDeviceMapping entityDeviceMapping,
 			DeviceParameterInfo deviceParameter, LocalDateTime startTime, LocalDateTime lastDataAt) {
 		RollupDeviceRunHistoryDTO rollupDeviceRunHistoryDTO = new RollupDeviceRunHistoryDTO();
@@ -191,7 +192,6 @@ public class RollupFromDeviceRollUpGeneratingService extends BaseRollUpGeneratin
 		return rollupDeviceRunHistoryDTO;
 	}
 
-	
 	private RollupDeviceRunHistoryDTO updateRollupDeviceRunHistoryDTO(RollupDeviceRunHistory deviceRunHistory,
 			DeviceParameterInfo deviceParameter, LocalDateTime lastDataAt) {
 		RollupDeviceRunHistoryDTO rollupDeviceRunHistoryDTO = new RollupDeviceRunHistoryDTO();
