@@ -61,7 +61,7 @@ public class EntitySyncService {
 		logger.debug("Active rollup configurations:{}", rollupConfigStdList.size());
 
 		List<Layout> layoutList = layoutRepo.findAllByStatus(Constants.ACTIVE_STATUS);
-//		List<Layout> layoutList = layoutRepo.findByIdAndStatus(new Long(46l), Constants.ACTIVE_STATUS);
+		//List<Layout> layoutList = layoutRepo.findByIdAndStatus(new Long(46l), Constants.ACTIVE_STATUS);
 
 		logger.debug("Number of Active Layouts:{}", layoutList.size());
 		if (layoutList != null) {
@@ -119,12 +119,19 @@ public class EntitySyncService {
 		Boolean isParameterExistsOnDevice = rollupParameterExistsInEntity(entityHolder.getEntity().getId(),
 				rollupConfigStd.getParamStd().getId());
 		Map<String, Boolean> map = getSourceOrLoad(entityHolder.getEntity());
+
+		List<Entities> childrenEntities = entityHolder.getEntity().getChildren();
+
+		Boolean isSourcePresentInAnyChildEntity = false;
+		if (isParameterExistsOnDevice) {
+			isSourcePresentInAnyChildEntity = checkSourcePresentInChildrenEntities(childrenEntities, rollupConfigStd);
+		}
 		if (rollupInterval.getIntervalKey().equalsIgnoreCase(Constants.HOUR_INTERVAL)
 				&& ((entityHolder.isRollupRequired() && entityHolder.isRollupFromDevice()
-						&& entityHolder.getOrder() > 1))
+						&& entityHolder.getOrder() > 1) && isSourcePresentInAnyChildEntity)
 				&& isParameterExistsOnDevice && map.containsKey(Constants.SOURCE)) {
 			rollupSource = Constants.ROLLUP_SRC_DEVICE_AND_CHILD_ROLLUP;
-			
+
 			logger.info("Rollup Source : {} ", rollupSource);
 		}
 
@@ -134,6 +141,28 @@ public class EntitySyncService {
 			createRollupConfig(entityHolder, rollupConfigStd, rollupInterval, rollupSource, null);
 		}
 
+	}
+
+	private Boolean checkSourcePresentInChildrenEntities(List<Entities> childrenEntities,
+			RollupConfigurationStd rollupConfigStd) {
+
+		for (Entities entity : childrenEntities) {
+			if (rollupParameterExistsInEntity(entity.getId(), rollupConfigStd.getParamStd().getId())) {
+				List<EntityDeviceMapping> entityDeviceMappings = entityDeviceMappingRepository
+						.findByEntities_Id(entity.getId());
+				for (EntityDeviceMapping mapping : entityDeviceMappings) {
+					List<EntityDeviceMappingProperties> properties = mapping.getProperties();
+					for (EntityDeviceMappingProperties property : properties) {
+						if (property.getKey().equalsIgnoreCase(Constants.SOURCE_OR_LOAD)
+								&& property.getValue().equalsIgnoreCase(Constants.SOURCE))
+							return true;
+
+					}
+
+				}
+			}
+		}
+		return false;
 	}
 
 	private void createRollupConfig(EntityRollupHolderDTO entityHolder, RollupConfigurationStd rollupConfigStd,
