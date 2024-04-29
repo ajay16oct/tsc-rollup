@@ -56,11 +56,14 @@ public class EntitySyncService {
 	@Autowired
 	TSDBFactory tsdbFactory;
 
-	@Scheduled(cron = "${cron_value_entity_sync}")
+//	@Scheduled(cron = "${cron_value_entity_sync}")
 	public void syncLayoutRollupRunConfiguration() {
 		List<RollupConfigurationStd> rollupConfigStdList = rollupConfigStdRepo.findAllByStatus(Constants.ACTIVE_STATUS);
 		logger.debug("Active rollup configurations:{}", rollupConfigStdList.size());
-		List<Layout> layoutList = layoutRepo.findAllByStatus(Constants.ACTIVE_STATUS);
+
+		// Layout layout= layoutRepo.findByIdAndStatus(new Long(46l),
+		// Constants.ACTIVE_STATUS);
+		List<Layout> layoutList = layoutRepo.findByIdAndStatus(new Long(46l), Constants.ACTIVE_STATUS);
 
 		logger.debug("Number of Active Layouts:{}", layoutList.size());
 		if (layoutList != null) {
@@ -114,7 +117,18 @@ public class EntitySyncService {
 	private void generateRollupRunConfiguration(EntityRollupHolderDTO entityHolder,
 			RollupConfigurationStd rollupConfigStd, RollupConfigurationIntervalMapStd rollupInterval) {
 
-		String rollupSource = getRollupSource(entityHolder, rollupInterval);
+		String rollupSource = getRollupSource(rollupConfigStd, entityHolder, rollupInterval);
+		Boolean isParameterExistsOnDevice = rollupParameterExistsInEntity(entityHolder.getEntity().getId(),
+				rollupConfigStd.getParamStd().getId());
+		Map<String, Boolean> map = getSourceOrLoad(entityHolder.getEntity());
+		if (rollupInterval.getIntervalKey().equalsIgnoreCase(Constants.HOUR_INTERVAL)
+				&& ((entityHolder.isRollupRequired() && entityHolder.isRollupFromDevice()
+						&& entityHolder.getOrder() > 1))
+				&& isParameterExistsOnDevice && map.containsKey(Constants.SOURCE)) {
+			rollupSource = Constants.ROLLUP_SRC_DEVICE_AND_CHILD_ROLLUP;
+			
+			logger.info("Rollup Source : {} ", rollupSource);
+		}
 
 		if (rollupInterval.getIntervalKey().equalsIgnoreCase(Constants.SHIFT_INTERVAL)) {
 			processShiftDataList(entityHolder, rollupConfigStd, rollupInterval, rollupSource);
@@ -162,10 +176,22 @@ public class EntitySyncService {
 		}
 	}
 
-	private String getRollupSource(EntityRollupHolderDTO entityHolder,
+	private String getRollupSource(RollupConfigurationStd rollupConfigStd, EntityRollupHolderDTO entityHolder,
 			RollupConfigurationIntervalMapStd rollupInterval) {
 
 		String rollupSrc = null;
+		Boolean isParameterExistsOnDevice = rollupParameterExistsInEntity(entityHolder.getEntity().getId(),
+				rollupConfigStd.getParamStd().getId());
+
+//		Map<String, Boolean> map = getSourceOrLoad(entityHolder.getEntity());
+//		if (isParameterExistsOnDevice && entityHolder.isRollupRequired() && (map.containsKey(Constants.SOURCE))
+//				&& entityHolder.getOrder() > 1) {
+//			// it means that the entity is not a leaf entity and it has source attached to
+//			// it . So for that we need to make the
+//			// roll up source as DEVICE_AND_CHILD_ROLLUP;
+//
+//			return Constants.ROLLUP_SRC_DEVICE_AND_CHILD_ROLLUP;
+//		}
 		if (rollupInterval.getIntervalKey().equalsIgnoreCase(Constants.DAY_INTERVAL)
 				|| rollupInterval.getIntervalKey().equalsIgnoreCase(Constants.MONTH_INTERVAL)
 				|| rollupInterval.getIntervalKey().equalsIgnoreCase(Constants.YEAR_INTERVAL)) {

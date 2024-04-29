@@ -12,6 +12,7 @@ public class Constants {
 	public static final String ROLLUP_SRC_DEVICE = "DEVICE";
 	public static final String ROLLUP_SRC_ROLLUP = "ROLLUP";
 	public static final String ROLLUP_SRC_CHILDROLLUP = "CHILD_ROLLUP";
+	public static final String ROLLUP_SRC_DEVICE_AND_CHILD_ROLLUP = "DEVICE_AND_CHILD_ROLLUP";
 	public static final String HOUR_INTERVAL = "HOUR";
 	public static final String DAY_INTERVAL = "DAY";
 	public static final String MONTH_INTERVAL = "MONTH";

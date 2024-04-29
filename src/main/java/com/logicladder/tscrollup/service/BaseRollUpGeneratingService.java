@@ -43,6 +43,11 @@ public abstract class BaseRollUpGeneratingService {
 	}
 
 	public LocalDateTime truncateTime(LocalDateTime time, RollupRunConfiguration rollupConfig) {
+		
+		if(time==null)
+		{
+			return time;
+		}
 		switch (rollupConfig.getIntervalKey().toUpperCase()) {
 		case Constants.HOUR_INTERVAL:
 			return time.withMinute(0).withSecond(0);

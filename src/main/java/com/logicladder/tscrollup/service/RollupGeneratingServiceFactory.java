@@ -13,14 +13,18 @@ public class RollupGeneratingServiceFactory {
 
 	private final RollUpFromRollUpGeneratingService rollUpFromRollUpGeneratingService;
 
+	private final RollUpFromDeviceAndChildRollUpGeneratingService rollUpFromDeviceAndChildRollUpGeneratingService;
+
 	public RollupGeneratingServiceFactory(
 			RollupFromDeviceRollUpGeneratingService rollUpFromDeviceRollUpGeneratingService,
 			RollUpFromChildRollUpGeneratingService rollupFromChildRollUpGeneratingService,
-			RollUpFromRollUpGeneratingService rollUpFromRollUpGeneratingService) {
+			RollUpFromRollUpGeneratingService rollUpFromRollUpGeneratingService,
+			RollUpFromDeviceAndChildRollUpGeneratingService rollUpFromDeviceAndChildRollUpGeneratingService) {
 		super();
 		this.rollUpFromDeviceRollUpGeneratingService = rollUpFromDeviceRollUpGeneratingService;
 		this.rollupFromChildRollUpGeneratingService = rollupFromChildRollUpGeneratingService;
 		this.rollUpFromRollUpGeneratingService = rollUpFromRollUpGeneratingService;
+		this.rollUpFromDeviceAndChildRollUpGeneratingService = rollUpFromDeviceAndChildRollUpGeneratingService;
 	}
 
 	public BaseRollUpGeneratingService getRollUpGeneratingService(String rollupType) {
@@ -31,6 +35,8 @@ public class RollupGeneratingServiceFactory {
 			return rollupFromChildRollUpGeneratingService;
 		} else if (rollupType.equalsIgnoreCase(Constants.ROLLUP_SRC_ROLLUP)) {
 			return rollUpFromRollUpGeneratingService;
+		} else if (rollupType.equalsIgnoreCase(Constants.ROLLUP_SRC_DEVICE_AND_CHILD_ROLLUP)) {
+			return rollUpFromDeviceAndChildRollUpGeneratingService;
 		} else {
 			return null;
 		}
