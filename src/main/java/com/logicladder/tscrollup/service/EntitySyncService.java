@@ -11,7 +11,6 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 
@@ -61,9 +60,8 @@ public class EntitySyncService {
 		List<RollupConfigurationStd> rollupConfigStdList = rollupConfigStdRepo.findAllByStatus(Constants.ACTIVE_STATUS);
 		logger.debug("Active rollup configurations:{}", rollupConfigStdList.size());
 
-		// Layout layout= layoutRepo.findByIdAndStatus(new Long(46l),
-		// Constants.ACTIVE_STATUS);
-		List<Layout> layoutList = layoutRepo.findByIdAndStatus(new Long(46l), Constants.ACTIVE_STATUS);
+		List<Layout> layoutList = layoutRepo.findAllByStatus(Constants.ACTIVE_STATUS);
+//		List<Layout> layoutList = layoutRepo.findByIdAndStatus(new Long(46l), Constants.ACTIVE_STATUS);
 
 		logger.debug("Number of Active Layouts:{}", layoutList.size());
 		if (layoutList != null) {
