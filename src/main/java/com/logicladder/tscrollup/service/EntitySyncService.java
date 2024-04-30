@@ -11,6 +11,7 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 
@@ -55,7 +56,7 @@ public class EntitySyncService {
 	@Autowired
 	TSDBFactory tsdbFactory;
 
-//	@Scheduled(cron = "${cron_value_entity_sync}")
+	@Scheduled(cron = "${cron_value_entity_sync}")
 	public void syncLayoutRollupRunConfiguration() {
 		List<RollupConfigurationStd> rollupConfigStdList = rollupConfigStdRepo.findAllByStatus(Constants.ACTIVE_STATUS);
 		logger.debug("Active rollup configurations:{}", rollupConfigStdList.size());
