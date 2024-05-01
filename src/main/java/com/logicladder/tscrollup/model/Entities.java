@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import javax.persistence.Column;
+import javax.persistence.FetchType;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
@@ -50,7 +51,7 @@ public class Entities {
 	@JoinColumn(name = "parent_id")
 	private Entities parent;
 
-	@OneToMany(mappedBy = "parent")
+	@OneToMany(mappedBy = "parent",fetch = FetchType.EAGER)
 	@Where(clause = "is_deleted != true")
 	private List<Entities> children = new ArrayList<>();
 
