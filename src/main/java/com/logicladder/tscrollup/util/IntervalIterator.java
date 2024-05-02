@@ -13,6 +13,15 @@ public class IntervalIterator {
 	private LocalDateTime startTime;
 	private LocalDateTime endTime;
 	RollupRunConfiguration rollupRunConfig;
+	
+	
+	
+
+	@Override
+	public String toString() {
+		return "IntervalIterator [startTime=" + startTime + ", endTime=" + endTime + ", rollupRunConfig="
+				+ rollupRunConfig + "]";
+	}
 
 	public IntervalIterator(RollupRunConfiguration rollupRunConfig, LocalDateTime startTime, LocalDateTime endTime) {
 		super();

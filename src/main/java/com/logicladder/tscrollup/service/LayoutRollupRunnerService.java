@@ -110,9 +110,8 @@ public class LayoutRollupRunnerService {
 						.thenComparingInt(RollupRunConfiguration::getProcessOrder);
 				Collections.sort(rollupRunConfigurationList, comparator);
 				for (RollupRunConfiguration rollupRunConfig : rollupRunConfigurationList) {
-//					if (rollupRunConfig.getIntervalKey().toUpperCase().equals(Constants.SHIFT_INTERVAL)) {
-//						continue;
-//					}
+
+					logger.info("Runnning rollupRun config id {}", rollupRunConfig.getId());
 					BaseRollUpGeneratingService baseRollUpGeneratingService = rollUpGeneratingServiceFactory
 							.getRollUpGeneratingService(rollupRunConfig.getRollupSrc());
 

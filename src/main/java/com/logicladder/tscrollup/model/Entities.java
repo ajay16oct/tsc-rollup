@@ -51,7 +51,7 @@ public class Entities {
 	@JoinColumn(name = "parent_id")
 	private Entities parent;
 
-	@OneToMany(mappedBy = "parent",fetch = FetchType.EAGER)
+	@OneToMany(mappedBy = "parent")
 	@Where(clause = "is_deleted != true")
 	private List<Entities> children = new ArrayList<>();
 

@@ -91,13 +91,13 @@ public class RollupFromDeviceRollUpGeneratingService extends BaseRollUpGeneratin
 					logger.debug("deviceId:{},  deviceParameterId:{}, lastDataAt:{} ",
 							entityDeviceMapping.getDevice().getId(), deviceParameter.getId(), lastDataAt);
 					if (lastDataAt != null) {
-						LocalDateTime deviceCreationTime = deviceParameter.getCreationDate();
+						LocalDateTime deviceParameterCreationTime = deviceParameter.getCreationDate();
 						if (reqStartTime != null && reqEndTime != null) {
-							if (deviceCreationTime.isBefore(reqStartTime)) {
+							if (deviceParameterCreationTime.isBefore(reqStartTime)) {
 								logger.debug(
 										"Overriding startTime as it is before reqStartTime, startTime:{}, reqStartTime:{}",
-										deviceCreationTime, reqStartTime);
-								deviceCreationTime = reqStartTime;
+										deviceParameterCreationTime, reqStartTime);
+								deviceParameterCreationTime = reqStartTime;
 							}
 
 //							if (lastDataAt.isAfter(reqEndTime)) {
@@ -105,7 +105,7 @@ public class RollupFromDeviceRollUpGeneratingService extends BaseRollUpGeneratin
 //										"Overriding lastDataAt as it is after reqEndTime, lastDataAt:{}, reqEndTime:{}",
 //										lastDataAt, reqEndTime);
 //								lastDataAt = reqEndTime;
-							//}
+							// }
 						}
 
 						RollupDeviceRunHistory deviceRunHistory = deviceRunHistoryMap
@@ -118,7 +118,8 @@ public class RollupFromDeviceRollUpGeneratingService extends BaseRollUpGeneratin
 												+ "deviceParameter creationDate:{}",
 										reqEndTime, deviceParameter.getCreationDate());
 								RollupDeviceRunHistoryDTO rollupDeviceRunHistoryDTO = createRollupDeviceRunHistoryDTO(
-										entityDeviceMapping, deviceParameter, deviceCreationTime, lastDataAt, reqEndTime);
+										entityDeviceMapping, deviceParameter, deviceParameterCreationTime, lastDataAt,
+										reqEndTime);
 								rollupDeviceRunHistoryDTOList.add(rollupDeviceRunHistoryDTO);
 							} else {
 								logger.debug(
@@ -182,12 +183,17 @@ public class RollupFromDeviceRollUpGeneratingService extends BaseRollUpGeneratin
 	}
 
 	private RollupDeviceRunHistoryDTO createRollupDeviceRunHistoryDTO(EntityDeviceMapping entityDeviceMapping,
-			DeviceParameterInfo deviceParameter, LocalDateTime startTime, LocalDateTime lastDataAt, LocalDateTime reqEndTime) {
+			DeviceParameterInfo deviceParameter, LocalDateTime startTime, LocalDateTime lastDataAt,
+			LocalDateTime reqEndTime) {
 		RollupDeviceRunHistoryDTO rollupDeviceRunHistoryDTO = new RollupDeviceRunHistoryDTO();
 		rollupDeviceRunHistoryDTO.setDevice(entityDeviceMapping.getDevice());
 		rollupDeviceRunHistoryDTO.setParameterLastDataAt(lastDataAt);
 		rollupDeviceRunHistoryDTO.setGeneratedFrom(startTime);
-		rollupDeviceRunHistoryDTO.setGeneratedUpto(reqEndTime);
+		if (reqEndTime != null) {
+			rollupDeviceRunHistoryDTO.setGeneratedUpto(reqEndTime);
+		} else {
+			rollupDeviceRunHistoryDTO.setGeneratedUpto(lastDataAt);
+		}
 		rollupDeviceRunHistoryDTO.setRollupRunAt(LocalDateTime.now());
 		return rollupDeviceRunHistoryDTO;
 	}
@@ -199,7 +205,11 @@ public class RollupFromDeviceRollUpGeneratingService extends BaseRollUpGeneratin
 		rollupDeviceRunHistoryDTO.setDevice(deviceRunHistory.getDevice());
 		rollupDeviceRunHistoryDTO.setParameterLastDataAt(lastDataAt);
 		rollupDeviceRunHistoryDTO.setGeneratedFrom(deviceRunHistory.getLastGeneratedUpto());
-		rollupDeviceRunHistoryDTO.setGeneratedUpto(reqEndTime);
+		if (reqEndTime != null)
+			rollupDeviceRunHistoryDTO.setGeneratedUpto(reqEndTime);
+		else {
+			rollupDeviceRunHistoryDTO.setGeneratedUpto(lastDataAt);
+		}
 		rollupDeviceRunHistoryDTO.setRollupRunAt(LocalDateTime.now());
 		return rollupDeviceRunHistoryDTO;
 	}
