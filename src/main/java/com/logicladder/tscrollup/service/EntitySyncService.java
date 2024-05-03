@@ -62,7 +62,8 @@ public class EntitySyncService {
 		logger.debug("Active rollup configurations:{}", rollupConfigStdList.size());
 
 		List<Layout> layoutList = layoutRepo.findAllByStatus(Constants.ACTIVE_STATUS);
-		//List<Layout> layoutList = layoutRepo.findByIdAndStatus(new Long(46l), Constants.ACTIVE_STATUS);
+		// List<Layout> layoutList = layoutRepo.findByIdAndStatus(new Long(46l),
+		// Constants.ACTIVE_STATUS);
 
 		logger.debug("Number of Active Layouts:{}", layoutList.size());
 		if (layoutList != null) {
@@ -121,7 +122,7 @@ public class EntitySyncService {
 				rollupConfigStd.getParamStd().getId());
 		Map<String, Boolean> map = getSourceOrLoad(entityHolder.getEntity());
 
-		List<Entities> childrenEntities = entityHolder.getEntity().getChildren();
+		Set<Entities> childrenEntities = entityHolder.getEntity().getChildren();
 
 		Boolean isSourcePresentInAnyChildEntity = false;
 		if (isParameterExistsOnDevice) {
@@ -144,7 +145,7 @@ public class EntitySyncService {
 
 	}
 
-	private Boolean checkSourcePresentInChildrenEntities(List<Entities> childrenEntities,
+	private Boolean checkSourcePresentInChildrenEntities(Set<Entities> childrenEntities,
 			RollupConfigurationStd rollupConfigStd) {
 
 		for (Entities entity : childrenEntities) {

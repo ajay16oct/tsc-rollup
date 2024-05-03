@@ -1,7 +1,7 @@
 package com.logicladder.tscrollup.model;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 
 import javax.persistence.Column;
 import javax.persistence.FetchType;
@@ -51,9 +51,9 @@ public class Entities {
 	@JoinColumn(name = "parent_id")
 	private Entities parent;
 
-	@OneToMany(mappedBy = "parent")
+	@OneToMany(mappedBy = "parent", fetch = FetchType.EAGER)
 	@Where(clause = "is_deleted != true")
-	private List<Entities> children = new ArrayList<>();
+	private Set<Entities> children = new HashSet<>();
 
 	@Column(name = "layout_id")
 	private Long layoutId;
