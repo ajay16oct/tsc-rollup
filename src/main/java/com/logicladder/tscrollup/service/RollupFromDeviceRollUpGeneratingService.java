@@ -27,6 +27,7 @@ import com.logicladder.tscrollup.model.RollupDeviceRunHistory;
 import com.logicladder.tscrollup.model.RollupRunConfiguration;
 import com.logicladder.tscrollup.repository.EntityDeviceMappingRepository;
 import com.logicladder.tscrollup.repository.ParameterLastArrivedRepo;
+import com.logicladder.tscrollup.util.Constants;
 
 @Service
 public class RollupFromDeviceRollUpGeneratingService extends BaseRollUpGeneratingService {
@@ -73,7 +74,7 @@ public class RollupFromDeviceRollUpGeneratingService extends BaseRollUpGeneratin
 		logger.debug("deviceRunHistoryMap size:{}", deviceRunHistoryMap.size());
 
 		List<EntityDeviceMapping> entityDeviceMappingList = entityDeviceMapRepo
-				.findByEntities_Id(rollupRunConfig.getEntityId());
+				.findByEntities_IdAndStatus(rollupRunConfig.getEntityId(), Constants.ACTIVE_STATUS);
 		logger.debug("entityDeviceMappingList size:{}", entityDeviceMappingList.size());
 
 		for (EntityDeviceMapping entityDeviceMapping : entityDeviceMappingList) {

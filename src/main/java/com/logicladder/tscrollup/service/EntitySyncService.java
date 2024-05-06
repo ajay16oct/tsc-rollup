@@ -151,7 +151,7 @@ public class EntitySyncService {
 		for (Entities entity : childrenEntities) {
 			if (rollupParameterExistsInEntity(entity.getId(), rollupConfigStd.getParamStd().getId())) {
 				List<EntityDeviceMapping> entityDeviceMappings = entityDeviceMappingRepository
-						.findByEntities_Id(entity.getId());
+						.findByEntities_IdAndStatus(entity.getId(), Constants.ACTIVE_STATUS);
 				for (EntityDeviceMapping mapping : entityDeviceMappings) {
 					List<EntityDeviceMappingProperties> properties = mapping.getProperties();
 					for (EntityDeviceMappingProperties property : properties) {
@@ -312,7 +312,7 @@ public class EntitySyncService {
 		boolean foundLoad = false;
 
 		List<EntityDeviceMapping> entityDeviceMappingList = entityDeviceMappingRepository
-				.findByEntities_Id(entity.getId());
+				.findByEntities_IdAndStatus(entity.getId(), Constants.ACTIVE_STATUS);
 
 		if (entityDeviceMappingList != null) {
 			for (EntityDeviceMapping entityDeviceMapping : entityDeviceMappingList) {
@@ -340,7 +340,8 @@ public class EntitySyncService {
 	}
 
 	private boolean rollupParameterExistsInEntity(Long entityId, Long rollupParamStdId) {
-		List<EntityDeviceMapping> attachedDeviceList = entityDeviceMappingRepository.findByEntities_Id(entityId);
+		List<EntityDeviceMapping> attachedDeviceList = entityDeviceMappingRepository
+				.findByEntities_IdAndStatus(entityId, Constants.ACTIVE_STATUS);
 		if (!attachedDeviceList.isEmpty()) {
 			for (EntityDeviceMapping attachedDevice : attachedDeviceList) {
 				Set<DeviceParameterInfo> deviceParams = attachedDevice.getDevice().getDeviceParameterList();
