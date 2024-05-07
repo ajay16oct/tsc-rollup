@@ -222,15 +222,24 @@ public class LayoutRollupRunnerService {
 							for (Map<String, String> dpChildRollUp : datatPointsChildRollup) {
 								Map<String, String> map = new HashMap<>();
 								if (dpChildRollUp.get("date").equals(dpDeviceRollUp.get("date"))) {
-
 									Double value = Double.parseDouble(dpChildRollUp.get("value"))
 											+ Double.parseDouble(dpDeviceRollUp.get("value"));
 
-									map.put(dpChildRollUp.get("date"), String.valueOf(value));
+									String date = dpChildRollUp.get("date");
+									map.put("date", date);
+									map.put("value", String.valueOf(value));
 									dataPointsForDeviceAndChildRollup.add(map);
 								} else {
-									map.put(dpChildRollUp.get("date"), dpChildRollUp.get("value"));
-									map.put(dpDeviceRollUp.get("date"), dpDeviceRollUp.get("value"));
+
+									map.put("date", dpChildRollUp.get("date"));
+									map.put("value", dpChildRollUp.get("value"));
+									dataPointsForDeviceAndChildRollup.add(map);
+
+									Map<String, String> newMap = new HashMap<>();
+									// map.put(dpChildRollUp.get("date"), dpChildRollUp.get("value"));
+									newMap.put("date", dpDeviceRollUp.get("date"));
+									newMap.put("value", dpDeviceRollUp.get("value"));
+									dataPointsForDeviceAndChildRollup.add(newMap);
 								}
 							}
 						}
@@ -290,7 +299,7 @@ public class LayoutRollupRunnerService {
 		dto.setSourceOrLoad(dataResponseDevice.getSourceOrLoad());
 		dto.setSourceLoadType(dataResponseDevice.getSourceLoadType());
 		dto.setData(dataPointsForDeviceAndChildRollup);
-		return null;
+		return dto;
 	}
 
 	private boolean postEntityDataToTSDB(EntityParameterDataRequest rollupEntityParameterDataRequest,
